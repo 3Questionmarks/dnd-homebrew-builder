@@ -109,3 +109,26 @@ describe('adding to another action', () => {
     expect(featureOf(a)).toEqual(ft)
   })
 })
+
+describe('reactions offered when something happens', () => {
+  it('reads and writes a trigger, and what it does to the damage', () => {
+    const ft = { name: 'Brace', action: 'reaction', trigger: { on: 'damaged', types: ['slashing'], magic: 'nonmagical' },
+      effects: [{ resource: { name: 'Brace', max: 'prof', reset: 'long rest' } }, { lessDamage: { name: 'Brace', halve: true, reaction: true, types: ['slashing'], magic: 'nonmagical', resource: 'Brace' } }] }
+    const a = actionOf(ft as never)
+    expect(a.trigger).toEqual({ on: 'damaged', types: ['slashing'], magic: 'nonmagical' })
+    expect(a.less).toMatchObject({ halve: true })
+    expect(featureOf(a)).toEqual(ft)
+  })
+  it('fits by kind, type and magic', async () => {
+    const { fits } = await import('../src/engine/triggers')
+    const t = { on: 'dealt', types: ['fire'], magic: 'magical' } as const
+    expect(fits(t, { on: 'dealt', parts: [{ type: 'fire', magical: true }] })).toBe(true)
+    expect(fits(t, { on: 'dealt', parts: [{ type: 'fire' }] })).toBe(false)
+    expect(fits(t, { on: 'damaged', parts: [{ type: 'fire', magical: true }] })).toBe(false)
+    expect(fits({ on: 'healed' }, { on: 'healed' })).toBe(true)
+  })
+  it('an attack\'s parts', async () => {
+    const { attackParts } = await import('../src/engine/triggers')
+    expect(attackParts('slashing + 1d6 fire', true)).toEqual([{ type: 'slashing', magical: true }, { type: 'fire', magical: true }])
+  })
+})

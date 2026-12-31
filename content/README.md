@@ -613,6 +613,7 @@ features:
     action: bonus                  # listed under Bonus Actions on the sheet (action | bonus | reaction | other)
     applies: raging                # the Use button switches on this effect (rules.yaml `effects:`)
     # trigger: { on: use, of: Second Wind }  # instead: adds to another action; its effect and Temp HP come with that one (Tactical Shift)
+    # a Reaction offered when something happens: trigger: { on: damaged, types: [slashing], magic: nonmagical } (on: damaged | drop-to-0 | temp-lost | temp-gained | healed | dealt | hit | was-hit)
     # or its own: effect: { duration: 10, effects: [{ add: { ac: 5 } }] } — added to the effects, and switched on by using it
     tempHp: "level"                # optional: temp HP gained on use (follows the temp HP rule)
     description: "You can enter your Rage {rages|the number of times shown in the Rages column|# times}."

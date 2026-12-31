@@ -12,7 +12,7 @@ import { inBody } from './InBody'
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 const MARK: Record<Defence, [string, string]> = { resist: ['½', 'Resistance'], immune: ['∅', 'Immunity'], vulnerable: ['×2', 'Vulnerability'] }
 /** What damage came from, for the history. */
-export interface Cause { what: string; by?: string; more?: string[] }
+export interface Cause { what: string; by?: string; more?: string[]; /** the damage by type, and what it came from, for the Reactions it can call for */ parts?: DamagePart[]; from?: DamageFrom['from'] }
 type Row = { id: number; amount: string; type: string; ignore: Defence[]; magical?: boolean }
 
 /** Damage by type: what it came from, your defences against it, and what you use to lower it. */
@@ -65,7 +65,7 @@ export function DamageMenu({ start, from, name, char, comp, reg, roller, onTake,
       return p.amount > 0 && (p.type || now !== p.amount || parts.length > 1) ? [`${p.amount} ${p.magical ? 'magical ' : ''}${p.type ? cap(p.type) : 'damage'}${now !== p.amount ? ` → ${now}` : ''}${defs.length ? ` (${defs.join(', ')})` : ''}`] : []
     })
     const less = [...using.map((l) => l.name), ...(parseInt(other, 10) ? ['other reduction'] : [])]
-    return { what: name ?? (save || (src.from === 'attack' ? 'An attack' : BY_HAND)), more: [...(name && save && !name.includes(' save') ? [save] : []), ...kinds, ...(less.length ? [`Lowered by ${less.join(', ')}`] : [])] }
+    return { parts: parts.filter((p) => p.amount > 0), from: src.from, what: name ?? (save || (src.from === 'attack' ? 'An attack' : BY_HAND)), more: [...(name && save && !name.includes(' save') ? [save] : []), ...kinds, ...(less.length ? [`Lowered by ${less.join(', ')}`] : [])] }
   }
   const take = () => {
     if (!entered) return

@@ -333,7 +333,7 @@ export interface Feature {
   /** a Use button that rolls this (and heals by it with heal: true), spending a use of `resource` (another feature's, e.g. Tactical Mind → Second Wind) or the feature's own */
   use?: { roll?: string; heal?: boolean; resource?: string; label?: string }
   /** When this happens the sheet offers to use it: 'drop-to-0' = reduced to 0 HP but not killed outright; setHp = HP you end on instead */
-  trigger?: { on: 'drop-to-0' | 'use'; setHp?: number; of?: string }
+  trigger?: { on: 'drop-to-0' | 'use' | ReactionOn; setHp?: number; of?: string; /** damage of these types only */ types?: string[]; /** only magical damage, or only damage that isn't */ magic?: 'magical' | 'nonmagical' }
   /** Only granted when this formula is true, e.g. "option.feats" */
   requires?: Formula
   /** Page in the source book (the book comes from the class/species/etc.). */
@@ -2197,3 +2197,6 @@ export interface Quest {
   /** the overdue notice has been shown */
   overdueNoted?: boolean
 }
+
+/** What a Reaction can be offered on: damage you take, Temporary Hit Points lost or gained, healing, damage you deal, hitting, being hit. */
+export type ReactionOn = 'damaged' | 'temp-lost' | 'temp-gained' | 'healed' | 'dealt' | 'hit' | 'was-hit'

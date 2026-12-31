@@ -1,3 +1,4 @@
+import { AttackReactions } from '../AttackReactions'
 import { GiveConditions } from '../GiveConditions'
 import { useState } from 'react'
 import type { Roller } from '../../App'
@@ -27,7 +28,7 @@ export function Hands({ a, two, onItem, onSlots, ...props }: TabProps & { a?: Co
 }
 
 /** Something with damage and no attack roll of its own, such as Sneak Attack. */
-export function DamageOnly({ a, char, comp, reg, roller, close }: Pick<TabProps, 'char' | 'reg' | 'comp'> & { a: ComputedAttack; roller: Roller; close: () => void }) {
+export function DamageOnly({ a, char, update, comp, reg, roller, close }: Pick<TabProps, 'char' | 'update' | 'reg' | 'comp'> & { a: ComputedAttack; roller: Roller; close: () => void }) {
   const [crit, setCrit] = useState(false), rule = critRuleOf(settingsOf(char, reg).options)
   const go = () => {
     const label = `${a.name} damage`
@@ -37,6 +38,7 @@ export function DamageOnly({ a, char, comp, reg, roller, close }: Pick<TabProps,
   return <>
     <div className="hot-line"><span>Critical hit</span><button className={`switch ${crit ? 'on' : ''}`} aria-pressed={crit} aria-label="Critical hit" onClick={() => setCrit(!crit)}><span /></button></div>
     {a.conditions?.length ? <div className="row"><GiveConditions {...{ a, char, comp, reg, roller }} /></div> : null}
+    <AttackReactions className="row" {...{ a, char, comp, reg, roller }} update={update} />
     <div className="row"><button className="hot-go" autoFocus onClick={go}>Roll damage</button><button onClick={close}>Cancel</button></div>
   </>
 }

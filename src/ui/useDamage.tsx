@@ -1,4 +1,6 @@
 import { because, BY_HAND } from '../engine/why'
+import { slotLeft, takeAction } from '../engine/actions'
+import { fireTrigger } from '../engine/triggers'
 import type { Character } from '../engine/types'
 import type { Cause } from './DamageMenu'
 import { useEffect, useState } from 'react'
@@ -22,8 +24,9 @@ export type SheetHistory = Pick<ReturnType<typeof useChangeLog>, 'onRoll' | 'end
 export function useDamage({ char, update, comp, reg, roller, history }: TabProps & { roller: Roller; history: SheetHistory }) {
   const mode = tempModeOf(settingsOf(char, reg).options), maxHp = comp.stat('hp'), cur = char.hp.current ?? maxHp
   const noted = (was: Character, now: Character, { what, by, more }: Cause) => because(was, now, what, { by, more, max: maxHp })
+  const reactionLeft = slotLeft(char, comp, 'reaction')
   // a feature that reacts to this damage (Relentless Endurance) waits for your answer
-  const [pending, setPending] = useState<{ d: number; r: ReturnType<typeof damageTemp>; why: Cause; options: { name: string; setHp: number; resource?: string }[] } | null>(null)
+  const [pending, setPending] = useState<{ d: number; r: ReturnType<typeof damageTemp>; why: Cause; options: { name: string; setHp: number; resource?: string; reaction?: boolean }[] } | null>(null)
   const damage = (d: number, why: Cause = { what: BY_HAND }) => {
     if (!d || isDead(char, reg)) return
     // already down: it's a failed death save
@@ -36,10 +39,12 @@ export function useDamage({ char, update, comp, reg, roller, history }: TabProps
     if (ward) { endNotices.ended.set(`e:${ward}`, 'ended: 1 Hit Point instead of 0'); return finish(d, r, why, { name: effectDef(reg, ward)?.name ?? '', setHp: 1, ends: ward }) }
     // reduced to 0 but not killed outright (damage left over is less than your HP maximum)
     if (after <= 0 && r.left - cur < maxHp && settingsOf(char, reg).featurePrompts) {
-      const options = comp.features.filter((f) => f.feature.trigger?.on === 'drop-to-0' && !(char.promptsOff ?? []).includes(f.feature.name)).flatMap((f) => {
-        const res = comp.resources.find((x) => x.feature?.key === f.key)
+      const options = comp.features.filter((f) => f.feature.trigger?.on === 'drop-to-0' && (f.feature.action !== 'reaction' || f.feature.trigger.setHp !== undefined) && !(char.promptsOff ?? []).includes(f.feature.name)).flatMap((f) => {
+        const own = comp.resources.find((x) => x.feature?.key === f.key), res = f.feature.use?.resource ? comp.resources.find((x) => x.name === f.feature.use!.resource) : own
         if (res && res.max - (char.resourcesUsed[res.name] ?? 0) <= 0) return []
-        return [{ name: f.feature.name, setHp: f.feature.trigger!.setHp ?? 1, resource: res?.name }]
+        const reaction = f.feature.action === 'reaction'
+        if (reaction && !reactionLeft) return []
+        return [{ name: f.feature.name, setHp: f.feature.trigger!.setHp ?? 1, resource: res?.name, reaction }]
       })
       if (options.length) { setPending({ d, r, why, options }); return }
     }
@@ -49,13 +54,19 @@ export function useDamage({ char, update, comp, reg, roller, history }: TabProps
   const [check, setCheck] = useState<Check | null>(null), concentrating = comp.activeEffects.includes('concentrating')
   useEffect(() => { if (!concentrating) setCheck(null) }, [concentrating])
   const saveRolled = () => history.onRoll(K.concentration, 'your Concentration save')
-  const finish = (d: number, r: ReturnType<typeof damageTemp>, why: Cause, saved?: { name: string; setHp: number; resource?: string; ends?: string }) => {
+  const finish = (d: number, r: ReturnType<typeof damageTemp>, why: Cause, saved?: { name: string; setHp: number; resource?: string; ends?: string; reaction?: boolean }) => {
     const after = saved ? saved.setHp : Math.max(0, cur - r.left)
     // what's left over is as much as your whole maximum: dead at once
     const outright = !saved && r.left - cur >= maxHp
     update((c) => noted(c, { ...c, hp: { ...r.hp, current: after }, deathSaves: after <= 0 ? { success: 0, fail: outright ? 3 : 0 } : c.deathSaves, ...(c.turnBased ? { turnUsed: { ...c.turnUsed, hurt: 1 } } : {}),
       resourcesUsed: saved?.resource ? { ...c.resourcesUsed, [saved.resource]: (c.resourcesUsed[saved.resource] ?? 0) + 1 } : c.resourcesUsed }, saved ? { ...why, more: [...(why.more ?? []), `${saved.name}: ${saved.setHp} HP instead of 0`] } : why))
     if (saved?.ends) update((c) => ({ ...c, activeEffects: c.activeEffects?.filter((x) => x !== saved.ends) }))
+    if (saved?.reaction) update((c) => takeAction(c, comp, 'reaction', saved.name))
+    // the Reactions this can call for
+    const parts = why.parts?.length ? why.parts : [{ amount: d }]
+    if (r.left > 0 || d > 0) fireTrigger(char.id, { on: 'damaged', parts })
+    if (why.from === 'attack') fireTrigger(char.id, { on: 'was-hit', parts })
+    if (after <= 0 && !saved) fireTrigger(char.id, { on: 'drop-to-0', parts })
     setPending(null)
     if (after > 0 && settingsOf(char, reg).featurePrompts) setCurses(curseSaves(char, reg))
     // Concentrating: ask for the Constitution save (dropping to 0 HP ends Concentration anyway)

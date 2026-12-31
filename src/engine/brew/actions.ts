@@ -1,7 +1,8 @@
 // The homebrew editor's actions: what using a feature does (its kind of action, uses, a roll, an attack, an effect it
 // switches on, what it does to others), and the features a feat has besides its own, each as an action. Anything the
 // form doesn't know is kept.
-import type { AttackDef, Effect, Feature, TargetUse } from '../types'
+import type { AttackDef, Effect, Feature, ReactionOn, TargetUse } from '../types'
+import { REACTION_ONS } from '../triggers'
 import { givesOf, partsOf, type Gives } from './mods'
 
 export type ActionKind = 'action' | 'bonus' | 'reaction' | 'other'
@@ -11,6 +12,10 @@ export interface ActionParts {
   action?: ActionKind
   /** it adds to another feature's action instead: what it does happens when that one is used (Tactical Shift with Second Wind) */
   with?: string
+  /** a Reaction offered when this happens, to damage of these types or magic */
+  trigger?: { on: ReactionOn | 'drop-to-0'; types?: string[]; magic?: 'magical' | 'nonmagical'; setHp?: number }
+  /** what it does to the damage, for one offered when you take damage: offered in the damage menu before it's taken */
+  less?: { halve?: boolean; reduce?: string; at?: number }
   /** its own limited uses: a resource named for it, where it was among its effects */
   uses?: { name: string; max: string; reset?: string; at?: number }
   /** a Use button: rolls this, heals by it, spends a use of another feature's (`spends`) */
@@ -67,6 +72,7 @@ export function readParts(ft: Feature): { parts: ActionParts; effects: Effect[];
   else if (ft.action !== undefined) kept.action = ft.action
   const tr = ft.trigger as Record<string, unknown> | undefined
   if (tr && tr.on === 'use' && typeof tr.of === 'string' && only(tr, ['on', 'of'])) p.with = tr.of
+  else if (tr && REACTION_ONS.some(([k]) => k === tr.on) && only(tr, ['on', 'types', 'magic', 'setHp'])) p.trigger = structuredClone(tr) as ActionParts['trigger']
   else if (tr !== undefined) kept.trigger = tr
   const u = ft.use as Record<string, unknown> | undefined
   if (u && typeof u === 'object' && only(u, USE_KEYS) && ['string', 'undefined'].includes(typeof u.roll) && ['boolean', 'undefined'].includes(typeof u.heal)) {
@@ -91,6 +97,10 @@ export function readParts(ft: Feature): { parts: ActionParts; effects: Effect[];
     const r = e.resource as Record<string, unknown> | undefined
     if (!p.uses && r && only(e, ['resource']) && only(r, ['name', 'max', 'reset']) && typeof r.name === 'string' && (typeof r.max === 'string' || typeof r.max === 'number')) p.uses = { name: r.name, max: String(r.max), ...(r.reset !== undefined ? { reset: String(r.reset) } : {}), at }
     else if (!p.attack && e.attack && only(e, ['attack']) && only(e.attack, ATTACK_KEYS)) p.attack = { def: modern({ ...e.attack }), at }
+    else if (!p.less && p.trigger?.on === 'damaged' && e.lessDamage && only(e, ['lessDamage']) && e.lessDamage.reaction && only(e.lessDamage, ['name', 'halve', 'reduce', 'reaction', 'types', 'magic', 'resource'])
+      && (!e.lessDamage.name || e.lessDamage.name === ft.name) && JSON.stringify(e.lessDamage.types ?? []) === JSON.stringify(p.trigger.types ?? []) && e.lessDamage.magic === p.trigger.magic
+      && (!e.lessDamage.resource || e.lessDamage.resource === p.uses?.name || e.lessDamage.resource === p.spends))
+      p.less = { ...(e.lessDamage.halve ? { halve: true } : {}), ...(e.lessDamage.reduce !== undefined ? { reduce: String(e.lessDamage.reduce) } : {}), at }
     else if (!p.rider && e.rider && only(e, ['rider']) && only(e.rider, RIDER_KEYS) && (!e.rider.name || e.rider.name === ft.name) && (!e.rider.resource || e.rider.resource === p.uses?.name || e.rider.resource === p.spends)) {
       const { when, add, type, to, oncePerTurn, weapons, takes } = e.rider
       if (takes && !p.action) p.action = takes
@@ -109,6 +119,7 @@ export function writeParts(p: ActionParts, name: string, others: Effect[], kept:
   if (p.action && !onlyRider) fields.action = p.action
   else if (kept.action !== undefined) fields.action = kept.action
   if (p.with !== undefined) fields.trigger = { on: 'use', of: p.with }
+  else if (p.trigger) fields.trigger = { on: p.trigger.on, ...(p.trigger.types?.length ? { types: p.trigger.types } : {}), ...(p.trigger.magic ? { magic: p.trigger.magic } : {}), ...(p.trigger.setHp !== undefined ? { setHp: p.trigger.setHp } : {}) }
   else if (kept.trigger !== undefined) fields.trigger = kept.trigger
   if (p.roll?.trim() || kept.useWithoutRoll || p.spends) {
     fields.use = { ...(p.roll?.trim() ? { roll: p.roll.trim() } : {}), ...(p.heal ? { heal: true } : {}), ...(p.spends ? { resource: p.spends } : {}), ...(p.label?.trim() ? { label: p.label.trim() } : {}) }
@@ -129,6 +140,8 @@ export function writeParts(p: ActionParts, name: string, others: Effect[], kept:
   const put = (e: Effect, at?: number) => effects.splice(at === undefined ? effects.length : Math.min(at, effects.length), 0, e)
   const placed = [p.uses && { at: p.uses.at, e: { resource: { name: p.uses.name.trim() || name, max: num(p.uses.max || '1'), ...(p.uses.reset ? { reset: p.uses.reset } : {}) } } as Effect },
     p.attack && { at: p.attack.at, e: { attack: clean(p.attack.def, name) } as Effect },
+    p.less && p.trigger?.on === 'damaged' && { at: p.less.at, e: { lessDamage: { name, ...(p.less.halve ? { halve: true } : {}), ...(p.less.reduce?.trim() ? { reduce: num(p.less.reduce) } : {}), reaction: true,
+      ...(p.trigger.types?.length ? { types: [...p.trigger.types] } : {}), ...(p.trigger.magic ? { magic: p.trigger.magic } : {}), ...(p.uses ? { resource: p.uses.name.trim() || name } : p.spends ? { resource: p.spends } : {}) } } as Effect },
     p.rider && { at: p.rider.at, e: { rider: { name, when: p.rider.when, ...(p.rider.add?.trim() ? { add: p.rider.add.trim() } : {}), ...(p.rider.type && p.rider.to !== 'attack' ? { type: p.rider.type } : {}), ...(p.rider.to ? { to: p.rider.to } : {}),
       ...(p.uses ? { resource: p.uses.name.trim() || name } : p.spends ? { resource: p.spends } : {}), ...(p.rider.oncePerTurn ? { oncePerTurn: true } : {}), ...(p.rider.weapons?.length ? { weapons: p.rider.weapons } : {}), ...(p.action && onlyRider ? { takes: p.action } : {}) } } as Effect }].filter(Boolean) as { at?: number; e: Effect }[]
   for (const x of placed.sort((a, b) => (a.at ?? 1e9) - (b.at ?? 1e9))) put(x.e, x.at)

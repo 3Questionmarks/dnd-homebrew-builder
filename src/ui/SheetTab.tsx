@@ -1,3 +1,4 @@
+import { ReactionPrompts } from './ReactionPrompts'
 import { because, BY_HAND } from '../engine/why'
 import { afterDice, useDiceRolling } from '../dice3d'
 import { weaponIcon } from './weaponIcon'
@@ -401,6 +402,7 @@ export function SheetTab(props: TabProps & { roller: Roller; /** laying the shee
       )}
 
       <Reminders comp={comp} readied={readied.now} />{readied.dialogs}
+      {!others && <ReactionPrompts {...props} campaign={campaign} onRoll={history.onRoll} say={history.say} />}
       {!others && <>
       <NoticeTray tray="sheet" />
       <HistoryWidget campaign={campaign} log={history.log} clear={history.clear} colors={lookOnTheme(st).historyColors} gameText={(g, len) => gameTimeText(char, reg, g, len)} />

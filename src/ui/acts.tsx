@@ -156,14 +156,16 @@ export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign
     }
     const done = (who?: string) => {
       if (id) { if (!(again && noMore(ft.name, kind))) { toggle(id, res, ft.tempHp ? mine.evalF(ft.tempHp) : undefined, ft.name, kind); if (followers.length) update(follow) } return }
-      if (!u) { take(ft.name, kind, who, res); if (followers.length) update(follow); return }
+      // its own Temporary Hit Points, when it switches nothing on that would give them
+      const temp = (n: Character) => { const t = ft.tempHp ? Math.floor(mine.evalF(ft.tempHp)) : 0; return t > 0 ? because(n, { ...n, hp: gainTemp(n.hp, tempModeOf(settingsOf(n, reg).options), t, ft.name) }, ft.name) : n }
+      if (!u) { take(ft.name, kind, who, res); if (followers.length || ft.tempHp) update((c) => follow(temp(c))); return }
       const out = u.roll ? rollDice(mine.interp(u.roll), u.label ?? ft.name) : null
       if (out) roller.push(out)
       update((c) => {
         let n = kind ? spendSlot(c, comp, kind) : c
         if (res) n = { ...n, resourcesUsed: { ...n.resourcesUsed, [res.name]: (n.resourcesUsed[res.name] ?? 0) + 1 } }
         if (u.heal && out) { const max = comp.stat('hp'); n = because(n, { ...n, hp: { ...n.hp, current: Math.min(max, (n.hp.current ?? max) + out.total) } }, ft.name, { max }) }
-        return follow(n)
+        return follow(temp(n))
       })
     }
     const spent = [kind && char.turnBased && `your ${KIND_NAME[kind]}`, res && `one use of ${res.name}`].filter(Boolean).join(' and ')

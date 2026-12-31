@@ -44,6 +44,14 @@
 - Feat categories: Origin, General, Fighting Style, Epic Boon and Racial (feats for one species), or any other. Tags come from `FEAT_TAGS` (`src/engine/featTags.ts`) plus any of your own. They filter the feat list, and prerequisites can count them.
 - **Download for the site** gives the file for `content/<kind>/`, to add it for everyone through a pull request. Site content goes in the code, not the database, so it's tested and works without an account. While the repository is public, only SRD text or 3Questionmarks' own goes in; text from the books stays personal or campaign homebrew.
 
+## Reactions offered when something happens
+
+- A Reaction can be offered when: you take damage, you're reduced to 0 Hit Points, you lose or gain Temporary Hit Points, you're healed, you deal damage, you hit with an attack, or you're hit by an attack. Damage taken or dealt can be limited to types, and to magical or non-magical damage.
+- Damage you take, healing and Temporary Hit Points ask in a pop-up, with "Don't ask again" (as Relentless Endurance does), only while "Offer features when they trigger" is on and only for the character's own sheet. Healing and Temporary Hit Points are noticed from anywhere, a gift or a rest included. **Not confirmed:** a Long Rest's healing offers "when you're healed" Reactions too.
+- One that changes the damage you take (halves it, or takes an amount off) is offered in the damage menu before the damage is taken, as Uncanny Dodge is, and not asked again after. One for being reduced to 0 that sets your Hit Points (to 1, say) joins Relentless Endurance's question, and spends the Reaction.
+- Hitting and dealing damage aren't known to the sheet (it doesn't know the target's AC), so they're offered as buttons with the attack's result: "Hit? Use Riposte". Being hit is known when damage is taken as "from an attack" in the damage menu.
+- Using an action that gives Temporary Hit Points gives them, also when it switches on no effect.
+
 ## Magical damage
 
 - Resistance, Immunity and Vulnerability can be to one damage type or to all damage, and to any damage, only non-magical damage, or only magical damage ("Resistant to all non-magical damage" is one modifier). "Less damage taken" can be limited the same way.
