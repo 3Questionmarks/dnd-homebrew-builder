@@ -3586,3 +3586,4 @@ h5.brew-sub { margin: .4rem 0 0; font-size: .85rem; color: var(--muted); font-we
 .brew-cast .brew-check { grid-column: 1 / -1; }
 .brew-more > summary { cursor: pointer; color: var(--muted); font-size: .85rem; margin: .2rem 0; }
 .brew-more[open] { display: grid; gap: .5rem; }
+.brew-own, .brew-rider { display: grid; gap: .4rem; border-left: 2px solid var(--line); padding-left: .6rem; }

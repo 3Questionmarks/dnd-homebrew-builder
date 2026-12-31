@@ -161,6 +161,22 @@ export interface AttackDef {
   addAbilityToDamage?: boolean
   range?: string
   notes?: string
+  /** weapon: a weapon's numbers; spell: the spell attack bonus and spell save DC; general: neither */
+  kind?: 'weapon' | 'spell' | 'general'
+  /** a saving throw instead of an attack roll. dc: a formula; without one, the spell save DC (spell) or 8 + Proficiency Bonus + the ability's modifier */
+  save?: { ability: string; dc?: Formula; half?: boolean }
+  /** what else happens, in words */
+  onHit?: string
+  onMiss?: string
+  onFail?: string
+  onSave?: string
+  /** conditions a hit or a failed save gives */
+  conditions?: string[]
+  longRange?: string
+  /** an area: a cone, cube, cylinder, emanation, line or sphere of this many feet */
+  area?: { shape: string; size: number }
+  /** uses the Martial Arts die and Strength or Dexterity, whichever is better, as a Monk's Unarmed Strike */
+  martialArts?: boolean
 }
 
 export interface ChoiceOption {
@@ -293,6 +309,8 @@ export interface Feature {
   /** It improves another feature, by name or id, and is shown in that one's text while the character has it. */
   improves?: string | Improvement | (string | Improvement)[]
   effects?: Effect[]
+  /** an effect of its own, which using it switches on: its modifiers, and how long it lasts */
+  effect?: Omit<EffectDef, 'id' | 'name'> & { name?: string }
   choices?: Choice[]
   /** Classes: only for a character who starts in this class, not one who multiclasses into it (its starting proficiencies). */
   startingOnly?: boolean

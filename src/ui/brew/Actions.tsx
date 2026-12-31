@@ -5,6 +5,7 @@ import type { Registry, TargetUse } from '../../engine/types'
 import { AttackFields } from './Attack'
 import { ModTable, Options } from './Mods'
 import { Chips, Field, Segments, TextBox } from './parts'
+import { ValueBox } from './Values'
 
 export const KINDS: [ActionKind | '', string][] = [['action', 'Action'], ['bonus', 'Bonus Action'], ['reaction', 'Reaction'], ['other', 'Part of something else'], ['', 'Not an action']]
 
@@ -13,12 +14,12 @@ export function UseFields({ p, set, reg, name }: { p: ActionParts; set: (p: Acti
   const effects = (reg.rules.effects ?? []).filter((e) => !e.auto).sort((a, b) => a.name.localeCompare(b.name))
   const actions = Object.values(reg.glossary).filter((g) => g.category === 'action').sort((a, b) => a.name.localeCompare(b.name))
   const uses = p.uses ? 'own' : p.spends ? 'other' : 'none'
-  const has = { roll: p.roll !== undefined, temp: p.tempHp !== undefined, applies: p.applies !== undefined, takes: p.takes.length > 0, attack: !!p.attack, target: p.target.length > 0 }
+  const has = { roll: p.roll !== undefined, temp: p.tempHp !== undefined, applies: p.applies !== undefined || !!p.own, takes: p.takes.length > 0, attack: !!p.attack, target: p.target.length > 0 }
   const toggle = (k: keyof typeof has) => {
     const on = !has[k]
     if (k === 'roll') set({ ...p, roll: on ? '1d10' : undefined, heal: on ? p.heal : undefined, label: on ? p.label : undefined })
     if (k === 'temp') set({ ...p, tempHp: on ? 'prof' : undefined })
-    if (k === 'applies') set({ ...p, applies: on ? effects[0]?.id ?? '' : undefined })
+    if (k === 'applies') set({ ...p, applies: undefined, own: on ? { duration: 10, gives: { mods: [], groups: [] }, kept: {} } : undefined })
     if (k === 'takes') set({ ...p, takes: on ? [actions[0]?.name ?? 'Dash'] : [] })
     if (k === 'attack') set({ ...p, attack: on ? { def: { name, ability: 'str', damage: '1d6', damageType: 'bludgeoning' } } : undefined })
     if (k === 'target') set({ ...p, target: on ? [{ effect: '' }] : [] })
@@ -27,7 +28,7 @@ export function UseFields({ p, set, reg, name }: { p: ActionParts; set: (p: Acti
     <Field label="Uses" wide><Segments label="Uses" value={uses} options={[['none', 'Unlimited'], ['own', 'Its own'], ['other', "Another feature's"]]}
       onChange={(v) => set({ ...p, uses: v === 'own' ? p.uses ?? { name, max: 'prof', reset: 'long rest' } : undefined, spends: v === 'other' ? p.spends ?? '' : undefined })} /></Field>
     {p.uses && <div className="brew-row">
-      <Field label="How many"><input value={p.uses.max} title="A number, or a formula: prof, level, max(1, cha)" onChange={(e) => set({ ...p, uses: { ...p.uses!, max: e.target.value } })} /></Field>
+      <Field label="How many"><ValueBox value={p.uses.max} reg={reg} onChange={(v) => set({ ...p, uses: { ...p.uses!, max: v } })} /></Field>
       <Field label="Back on"><select value={p.uses.reset ?? ''} onChange={(e) => set({ ...p, uses: { ...p.uses!, reset: e.target.value || undefined } })}>
         {[['long rest', 'Long Rest'], ['short rest', 'Short or Long Rest'], ...(p.uses.reset && !['long rest', 'short rest'].includes(p.uses.reset) ? [[p.uses.reset, p.uses.reset]] : []), ['', 'Never']].map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></Field>
       <Field label="Counted as"><input value={p.uses.name} placeholder={name} onChange={(e) => set({ ...p, uses: { ...p.uses!, name: e.target.value } })} /></Field></div>}
@@ -38,14 +39,23 @@ export function UseFields({ p, set, reg, name }: { p: ActionParts; set: (p: Acti
       {([['roll', 'Rolls dice, or heals you'], ['temp', 'Gives you Temporary Hit Points'], ['applies', 'Switches on an effect for you'], ['takes', 'Lets you take actions'], ['attack', 'Is an attack, or damage with a save'], ['target', 'Does something to others']] as [keyof typeof has, string][])
         .map(([k, n]) => <button type="button" key={k} aria-pressed={has[k]} className={`chip ${has[k] ? 'on' : ''}`} onClick={() => toggle(k)}>{n}</button>)}
     </div>
+    <Field label="Shows" wide><Segments label="Shows" value={p.rider ? 'attack' : 'actions'} options={[['actions', 'With its actions'], ['attack', 'In the attack menu']]}
+      onChange={(v) => set({ ...p, rider: v === 'attack' ? { when: 'hit', add: '1d6', to: 'damage' } : undefined })} /></Field>
+    {p.rider && <RiderFields r={p.rider} set={(rider) => set({ ...p, rider })} reg={reg} />}
     {has.roll && <div className="brew-row">
       <Field label="Rolls"><input value={p.roll ?? ''} placeholder="1d10 + {level}" onChange={(e) => set({ ...p, roll: e.target.value })} /></Field>
       <label className="brew-check"><input type="checkbox" checked={!!p.heal} onChange={(e) => set({ ...p, heal: e.target.checked || undefined })} /> Heals you by it</label>
       <Field label="Button says"><input value={p.label ?? ''} placeholder={name} onChange={(e) => set({ ...p, label: e.target.value || undefined })} /></Field></div>}
     {has.temp && <Field label="Temporary Hit Points"><input value={p.tempHp ?? ''} title="A number, or a formula: prof, level" onChange={(e) => set({ ...p, tempHp: e.target.value })} /></Field>}
-    {has.applies && <Field label="Switches on"><select value={p.applies ?? ''} onChange={(e) => set({ ...p, applies: e.target.value })}>
-      {!effects.some((e) => e.id === p.applies) && <option value={p.applies}>{p.applies || 'Choose…'}</option>}
-      {effects.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></Field>}
+    {has.applies && <div className="brew-own">
+      <h5 className="brew-sub">The effect it switches on</h5>
+      <Segments label="The effect" value={p.own ? 'own' : 'list'} options={[['own', 'Its own'], ['list', 'One from the effects list']]}
+        onChange={(v) => set({ ...p, own: v === 'own' ? { duration: 10, gives: { mods: [], groups: [] }, kept: {} } : undefined, applies: v === 'list' ? effects[0]?.id ?? '' : undefined })} />
+      {!p.own ? <Field label="Switches on"><select value={p.applies ?? ''} onChange={(e) => set({ ...p, applies: e.target.value })}>
+        {!effects.some((e) => e.id === p.applies) && <option value={p.applies}>{p.applies || 'Choose…'}</option>}
+        {effects.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></Field>
+      : <OwnEffect o={p.own} set={(own) => set({ ...p, own })} reg={reg} name={name} />}
+    </div>}
     {has.takes && <Field label="Lets you take" wide><Chips label="Actions" value={p.takes} options={[...new Set([...actions.map((a) => a.name), ...p.takes])].map((n) => [n, n])} onChange={(takes) => set({ ...p, takes })} /></Field>}
     {p.attack && <AttackFields a={p.attack.def} set={(def) => set({ ...p, attack: { ...p.attack, def } })} reg={reg} />}
     {has.target && <div className="brew-targets">
@@ -55,6 +65,39 @@ export function UseFields({ p, set, reg, name }: { p: ActionParts; set: (p: Acti
   </div>
 }
 
+
+const TIMES: [string, string][] = [['turn', 'Until your next turn'], ['10', '1 minute'], ['100', '10 minutes'], ['600', '1 hour'], ['4800', '8 hours'], ['', 'Until it ends or a Long Rest']]
+/** an effect of its own: how long it lasts, and its modifiers */
+function OwnEffect({ o, set, reg, name }: { o: NonNullable<ActionParts['own']>; set: (o: NonNullable<ActionParts['own']>) => void; reg: Registry; name: string }) {
+  const time = o.untilTurn ? 'turn' : String(o.duration ?? '')
+  const known = TIMES.some(([v]) => v === time)
+  return <>
+    <div className="brew-row">
+      <Field label="Called"><input value={o.name ?? ''} placeholder={name} onChange={(e) => set({ ...o, name: e.target.value || undefined })} /></Field>
+      <Field label="Lasts"><select value={known ? time : 'rounds'} onChange={(e) => { const v = e.target.value; set({ ...o, untilTurn: v === 'turn' || undefined, duration: v === 'turn' || v === '' ? undefined : v === 'rounds' ? o.duration ?? 1 : +v, rest: v === '' ? 'ends' : undefined }) }}>
+        {TIMES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}<option value="rounds">A number of rounds</option></select></Field>
+      {!known && <Field label="Rounds"><input type="number" min={1} value={o.duration ?? 1} onChange={(e) => set({ ...o, duration: Math.max(1, +e.target.value || 1) })} /></Field>}
+    </div>
+    <small className="muted">While it's on</small>
+    <ModTable mods={o.gives.mods} onChange={(mods) => set({ ...o, gives: { ...o.gives, mods } })} reg={reg} />
+  </>
+}
+
+const WEAPONS: [string, string][] = [['melee', 'Melee'], ['ranged', 'Ranged'], ['finesse', 'Finesse'], ['light', 'Light'], ['heavy', 'Heavy'], ['thrown', 'Thrown'], ['two-handed', 'Two-Handed'], ['versatile', 'Versatile']]
+/** offered in the attack menu: when, and what it adds */
+function RiderFields({ r, set, reg }: { r: NonNullable<ActionParts['rider']>; set: (r: NonNullable<ActionParts['rider']>) => void; reg: Registry }) {
+  return <div className="brew-rider">
+    <div className="brew-row">
+      <Field label="Offered"><select value={r.when} onChange={(e) => set({ ...r, when: e.target.value as 'before' | 'hit' | 'miss', to: e.target.value === 'miss' ? 'attack' : r.to })}>
+        <option value="before">Before the attack roll</option><option value="hit">After a hit</option><option value="miss">After a miss</option></select></Field>
+      <Field label="Adds"><ValueBox value={r.add ?? ''} reg={reg} onChange={(v) => set({ ...r, add: v || undefined })} /></Field>
+      <Field label="To"><select value={r.to ?? 'damage'} onChange={(e) => set({ ...r, to: e.target.value as 'damage' | 'attack' })}><option value="damage">The damage</option><option value="attack">The attack roll</option></select></Field>
+      <label className="brew-check"><input type="checkbox" checked={!!r.oncePerTurn} onChange={(e) => set({ ...r, oncePerTurn: e.target.checked || undefined })} /> Once per turn</label>
+    </div>
+    <div className="brew-group"><small className="muted">Only with{r.weapons?.length ? '' : ' (any attack)'}</small>
+      <Chips label="Only with" value={r.weapons ?? []} options={WEAPONS} onChange={(v) => set({ ...r, weapons: v.length ? v : undefined })} /></div>
+  </div>
+}
 
 function TargetFields({ t, set, remove, reg, effects }: { t: TargetUse; set: (t: TargetUse) => void; remove: () => void; reg: Registry; effects: [string, string][] }) {
   const conditions = Object.values(reg.glossary).filter((g) => g.category === 'condition').sort((a, b) => a.name.localeCompare(b.name))

@@ -1252,16 +1252,32 @@ export function compute(char0: Character, reg: Registry): Computed {
       // the biggest die, as with more than one feature that changes it
       if (e.unarmed?.damage && active(e, from, t) && avgOf(interp(e.unarmed.damage, t)) > avgOf(interp(a.damage ?? '0', at))) { a.damage = interp(e.unarmed.damage, t); a.damageType = e.unarmed.damageType ?? a.damageType }
     }
-    const base = attackFrom(a, source, 0, undefined, at), toHit = base.toHit + (sort ? bonus(`attack.${sort}`) : 0), dmgB = base.dmgB + (sort ? bonus(`damage.${sort}`) : 0)
+    if (a.martialArts) {
+      if (!a.ability || a.ability === 'str' || a.ability === 'dex') a.ability = stat('dex') > stat('str') ? 'dex' : 'str'
+      for (const { effect: e, source: from, at: t } of effects) if (e.unarmed?.damage && active(e, from, t) && avgOf(interp(e.unarmed.damage, t)) > avgOf(interp(a.damage ?? '0', at))) a.damage = interp(e.unarmed.damage, t)
+    }
+    // a spell's numbers: the spell attack bonus, and no modifier on its damage unless it says so
+    const spellish = a.kind === 'spell', saving = !!a.save || !!a.damageOnly
+    if (spellish && a.addAbilityToDamage === undefined) a.addAbilityToDamage = false
+    const base0 = attackFrom(a, source, 0, undefined, at)
+    const base = spellish ? { ...base0, toHit: stat('spell.attack') + ev(a.toHit, a.name, at) + bonus('attack'), hitParts: [{ amount: stat('spell.attack'), label: 'Spell attack bonus' }, ...explainFormula(a.toHit, namesOf(at, a.name)), ...added('attack')] } : base0
+    const toHit = base.toHit + (sort ? bonus(`attack.${sort}`) : 0), dmgB = base.dmgB + (sort ? bonus(`damage.${sort}`) : 0)
+    const dc = a.save ? (a.save.dc !== undefined && a.save.dc !== '' ? ev(a.save.dc, a.name, at) : spellish ? stat('spell.dc') : 8 + stat('prof') + stat(abilityIds.has(a.ability ?? '') ? a.ability! : 'con')) : 0
+    const abName = (id: string) => reg.rules.abilities.find((x) => x.id === id)?.name ?? id
+    const conds = (a.conditions ?? []).map((c) => (reg.glossary[`condition:${c}`] ?? reg.glossary[c])?.name ?? c.replace(/^./, (x) => x.toUpperCase())).join(' and ')
+    const told = [a.save && `DC ${dc} ${abName(a.save.ability)} saving throw${a.save.half ? ', half damage on a success' : ''}`,
+      a.area && `${a.area.size}-foot ${a.area.shape}`,
+      conds && (a.save ? `on a failure: ${conds}` : `on a hit: ${conds}`), a.save ? a.onFail && `on a failure: ${a.onFail}` : a.onHit && `on a hit: ${a.onHit}`,
+      a.save ? a.onSave && `on a success: ${a.onSave}` : a.onMiss && `on a miss: ${a.onMiss}`, a.notes && interp(a.notes, at)].filter(Boolean).join('; ')
     const hitParts = sort ? [...base.hitParts, ...added(`attack.${sort}`)] : base.hitParts, dmgParts = sort ? [...base.dmgParts, ...added(`damage.${sort}`)] : base.dmgParts
     const more = !o.damage && a.damage ? [...(bare ? onHits('unarmed') : []), ...(sort ? diceFor(['damage', `damage.${sort}`]) : [])] : [], main = a.damage ? fmtDmg(interp(a.damage, at), dmgB) : '—', mainType = o.damageType ?? a.damageType, asWeapon = { damageType: mainType, extraDamage: more } as ItemDef
     const overridden = Object.keys(o).filter((k) => o[k as keyof typeof o] !== undefined && o[k as keyof typeof o] !== null)
     attacks.push({
-      name: a.name, ...(sort ? { damageKeys: [`damage.${sort}`] } : {}), ...(sort || a.proficient !== false ? { keys: [...(sort ? [`attack.${sort}`] : []), ...(a.proficient !== false ? ['attack.proficient'] : [])] } : {}), toHit: a.damageOnly ? null : (o.toHit ?? toHit), damage: o.damage ?? typedDmg(asWeapon, main),
-      damageType: [mainType, ...more.filter((x) => x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + ') || undefined, range: o.range ?? a.range, notes: o.notes ?? (a.notes && interp(a.notes, at)),
+      name: a.name, ...(sort ? { damageKeys: [`damage.${sort}`] } : {}), ...(sort || a.proficient !== false ? { keys: [...(sort ? [`attack.${sort}`] : []), ...(a.proficient !== false ? ['attack.proficient'] : [])] } : {}), toHit: saving ? null : (o.toHit ?? toHit), damage: o.damage ?? typedDmg(asWeapon, main),
+      damageType: [mainType, ...more.filter((x) => x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + ') || undefined, range: o.range ?? (a.longRange && a.range ? `${a.range.replace(/\s*(ft\.?|feet)$/i, '')}/${a.longRange}` : a.range), notes: o.notes ?? (told || undefined),
       source: source === a.name ? ((o.range ?? a.range) && !/reach/i.test(o.range ?? a.range ?? '') ? 'Ranged Attack' : 'Melee Attack') : source,
       feature: key ? featureByKey.get(key) : undefined, ability: a.ability ?? 'str', proficient: a.proficient !== false, overridden,
-      hitParts: a.damageOnly ? [] : o.toHit != null ? [byHand(o.toHit)] : addsUp(hitParts, toHit),
+      hitParts: saving ? [] : o.toHit != null ? [byHand(o.toHit)] : addsUp(hitParts, toHit),
       damageParts: o.damage ? [{ ...byHand(0), dice: o.damage, type: o.damageType ?? a.damageType }] : a.damage ? [{ amount: 0, dice: interp(a.damage, at), type: o.damageType ?? a.damageType, label: a.name }, ...addsUp(dmgParts, dmgB), ...more.map((x) => ({ amount: 0, dice: x.dice, type: x.type || mainType, label: x.from }))] : [],
     })
   }

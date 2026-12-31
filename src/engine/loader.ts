@@ -1,5 +1,5 @@
 import { parseAllDocuments } from 'yaml'
-import type { CardDef, ItemDef, Registry, RulesDef } from './types'
+import type { CardDef, Feature, ItemDef, Registry, RulesDef } from './types'
 import { applyBase, wieldedAs } from './items'
 import { readMarks } from './marks'
 import { needsDm, requiresCheck, requiresText } from './prereq'
@@ -252,7 +252,25 @@ export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []
     ft.prerequisiteCheck ??= requiresCheck(ft.requires, ft.id)
     if (needsDm(ft.requires)) ft.prerequisiteDm ??= requiresCheck(ft.requires, ft.id, true)
   }
+  ownEffects(reg)
   return reg
+}
+
+/** A feature's own effect (`effect`), which using it switches on: added to the effects, as `applies`. */
+function ownEffects(reg: Registry) {
+  const walk = (fs: Feature[] | undefined, owner: string) => {
+    for (const f of fs ?? []) {
+      if (f.effect && typeof f.effect === 'object') {
+        const id = slug(`own ${owner} ${f.name ?? 'effect'}`)
+        if (!(reg.rules.effects ??= []).some((e) => e.id === id)) reg.rules.effects.push({ group: 'Features', ...f.effect, id, name: f.effect.name || f.name })
+        f.applies ??= id
+      }
+      for (const c of f.choices ?? []) for (const o of c.options ?? []) walk(o.features, `${owner} ${o.name}`)
+    }
+  }
+  for (const [kind, coll] of [['class', reg.classes], ['subclass', reg.subclasses], ['species', reg.species], ['background', reg.backgrounds], ['feat', reg.feats], ['option', reg.options]] as const) {
+    for (const x of Object.values(coll as Record<string, { id: string; features?: Feature[] }>)) walk(x.features, `${kind} ${x.id}`)
+  }
 }
 
 // ---- magic weapons / armor / ammunition made from a mundane item ----------------------------------

@@ -53,6 +53,10 @@ effects:
   - override: { proficiencyBonus: "1 + ceil(level / 3)" }  # replace a core rule for this character
   - resource: { name: Rage, max: "level >= 6 ? 4 : 3", reset: long rest }  # checkbox tracker; "short" in reset = resets on short rest
   - attack: { name: Bite, ability: str, damage: 1d6, damageType: piercing }  # extra row in the attack table
+    #   kind: spell (the spell attack bonus and spell save DC, no modifier on damage) or general; leave it out for a weapon's numbers
+    #   save: { ability: dex, dc: "8 + prof + con", half: true } instead of an attack roll; without dc: spell save DC, or 8 + prof + `ability` (else Con)
+    #   conditions: [prone] (a hit or a failed save gives them), onHit / onMiss / onFail / onSave: words, longRange: 120 ft.,
+    #   area: { shape: cone, size: 15 }, martialArts: true (Martial Arts die, better of Str and Dex)
   - lessDamage: { from: attack, halve: true, reaction: true }   # offered in the damage menu; see below
   - saveWhen: { advantage: "to avoid or end the [c]Poisoned[/c] condition" }   # or `disadvantage`: on saves against some things, listed under Saving throws
   - note: "You can breathe underwater"   # reminder on the sheet, may contain {formula}
@@ -606,6 +610,7 @@ features:
   - name: Rage
     action: bonus                  # listed under Bonus Actions on the sheet (action | bonus | reaction | other)
     applies: raging                # the Use button switches on this effect (rules.yaml `effects:`)
+    # or its own: effect: { duration: 10, effects: [{ add: { ac: 5 } }] } — added to the effects, and switched on by using it
     tempHp: "level"                # optional: temp HP gained on use (follows the temp HP rule)
     description: "You can enter your Rage {rages|the number of times shown in the Rages column|# times}."
 ```
