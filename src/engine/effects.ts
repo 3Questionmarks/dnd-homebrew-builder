@@ -1,6 +1,7 @@
 // Looking effects up. An effect with `pick` is about one skill or tool, chosen when it goes on, and the choice is part
 // of its id: "helped:skill.athletics". So the same effect can be on twice for two skills, each with its own time left
 // and its own giver, and everything that keeps ids works as it does for any other.
+import { lastingRounds } from './timed'
 import { attuneEffect } from './attunement'
 import { curseEffect } from './curses'
 import { profName } from './describe'
@@ -15,10 +16,22 @@ export const baseEffect = (id: string) => id.split(/[:#]/, 1)[0]
 export const withPick = (id: string, pick?: string) => (pick ? `${id}:${pick}` : id)
 
 /** The effect with this id, its {pick} filled in. */
+const asTimed = new WeakMap<EffectDef, { rounds: number; def: EffectDef }>()
+/** One that lasts days, months or years, with that in rounds by the calendar in use, outlasting rests. */
+function timed(d: EffectDef): EffectDef {
+  const rounds = lastingRounds(d.lasts)
+  if (rounds === undefined) return d
+  const was = asTimed.get(d)
+  if (was?.rounds === rounds) return was.def
+  const def = { ...d, duration: rounds, rest: d.rest ?? 'outlasts' as const }
+  asTimed.set(d, { rounds, def })
+  return def
+}
+
 export function effectDef(reg: Registry, id: string): EffectDef | undefined {
   const defs = reg.rules.effects ?? [], whole = defs.find((d) => d.id === id)
-  if (whole) return whole
-  if (!id.includes(':')) { const d = id.includes('#') ? defs.find((x) => x.stacks && x.id === baseEffect(id)) : undefined; return d && { ...d, id } }
+  if (whole) return timed(whole)
+  if (!id.includes(':')) { const d = id.includes('#') ? defs.find((x) => x.stacks && x.id === baseEffect(id)) : undefined; return d && { ...timed(d), id } }
   if (id.startsWith('item:') || id.startsWith('used:')) return powerEffect(reg, id)
   if (id.startsWith('attune:') || id.startsWith('drain:')) return attuneEffect(reg, id)
   if (id.startsWith('curse:')) return curseEffect(reg, id)

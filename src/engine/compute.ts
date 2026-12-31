@@ -59,6 +59,10 @@ export interface ComputedAttack {
   /** conditions a hit (or a failed save, with `save`) gives: glossary ids */
   conditions?: string[]
   save?: boolean
+  /** its damage is one of these, picked when it's rolled; the first is `damage` */
+  damageChoices?: { damage: string; damageType?: string }[]
+  /** a saving throw the creature it hits makes: what failing it gives */
+  after?: { dc: number; ability: string; conditions?: string[]; effect?: string }
   /** roll keys of its own, for Advantage and the like on it: attack.longsword, attack.martial, attack.finesse */
   keys?: string[]
   /** what its damage counts as, for Minimum roll and Re-roll: damage.weapon, damage.melee, damage.longsword */
@@ -1251,8 +1255,9 @@ export function compute(char0: Character, reg: Registry): Computed {
   }
   for (const { effect, source, key, at } of effects) {
     if (!effect.attack || !active(effect, source, at)) continue
-    const o = char.attackOverrides?.[effect.attack.name] ?? {}
-    const a: AttackDef = { ...effect.attack, ...(o.ability ? { ability: o.ability } : {}), ...(o.proficient !== undefined ? { proficient: o.proficient } : {}) }
+    // one without a name of its own is called what gives it
+    const named = effect.attack.name || source, o = char.attackOverrides?.[named] ?? {}
+    const a: AttackDef = { ...effect.attack, name: named, ...(o.ability ? { ability: o.ability } : {}), ...(o.proficient !== undefined ? { proficient: o.proficient } : {}) }
     const bare = a.name === 'Unarmed Strike', sort = bare ? 'unarmed' : a.natural ? 'natural' : undefined
     if (bare) for (const { effect: e, source: from, at: t } of effects) {
       // the biggest die, as with more than one feature that changes it
@@ -1276,11 +1281,26 @@ export function compute(char0: Character, reg: Registry): Computed {
       conds && (a.save ? `on a failure: ${conds}` : `on a hit: ${conds}`), a.save ? a.onFail && `on a failure: ${a.onFail}` : a.onHit && `on a hit: ${a.onHit}`,
       a.save ? a.onSave && `on a success: ${a.onSave}` : a.onMiss && `on a miss: ${a.onMiss}`, a.notes && interp(a.notes, at)].filter(Boolean).join('; ')
     const hitParts = sort ? [...base.hitParts, ...added(`attack.${sort}`)] : base.hitParts, dmgParts = sort ? [...base.dmgParts, ...added(`damage.${sort}`)] : base.dmgParts
-    const more = !o.damage && a.damage ? [...(bare ? onHits('unarmed') : []), ...(sort ? diceFor(['damage', `damage.${sort}`]) : [])] : [], main = a.damage ? fmtDmg(interp(a.damage, at), dmgB) : '—', mainType = o.damageType ?? a.damageType, asWeapon = { damageType: mainType, extraDamage: more } as ItemDef
+    // its own damage in parts, each adding to the one before or starting another choice
+    const choices: { damage: string; damageType?: string }[][] = [[{ damage: a.damage ?? '', damageType: a.damageType }]]
+    for (const x of a.more ?? []) if (x.damage?.trim()) { if (x.or) choices.push([x]); else choices.at(-1)!.push(x) }
+    const ands = (g: { damage: string; damageType?: string }[]) => g.slice(1).map((x) => ({ dice: interp(x.damage, at), type: x.damageType ?? '', from: a.name }))
+    const riderMore = !o.damage && a.damage ? [...(bare ? onHits('unarmed') : []), ...(sort ? diceFor(['damage', `damage.${sort}`]) : [])] : []
+    const more = !o.damage && a.damage ? [...ands(choices[0]), ...riderMore] : [], main = a.damage ? fmtDmg(interp(a.damage, at), dmgB) : '—', mainType = o.damageType ?? a.damageType, asWeapon = { damageType: mainType, extraDamage: more } as ItemDef
+    const typesOf = (t: string | undefined, m: { dice: string; type: string }[]) => [t, ...m.filter((x) => x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + ') || undefined
+    const damageChoices = o.damage || choices.length < 2 || !choices.every((g) => g[0].damage.trim()) ? undefined : choices.map((g) => {
+      const m = [...ands(g), ...riderMore]
+      return { damage: typedDmg({ damageType: g[0].damageType, extraDamage: m } as ItemDef, fmtDmg(interp(g[0].damage, at), dmgB)), damageType: typesOf(g[0].damageType, m) }
+    })
+    const af = a.after, afterDc = af ? (af.save.dc !== undefined && af.save.dc !== '' ? ev(af.save.dc, a.name, at) : spellish ? stat('spell.dc') : 8 + stat('prof') + stat(abilityIds.has(a.ability ?? '') ? a.ability! : 'con')) : 0
+    const afterConds = (af?.conditions ?? []).map((c) => (reg.glossary[`condition:${c}`] ?? reg.glossary[c])?.name ?? c).concat(af?.applies ? [effectDef(reg, af.applies)?.name ?? af.applies] : []).join(' and ')
+    const afterText = af && `${a.save ? 'on a failure' : 'on a hit'}: DC ${afterDc} ${abName(af.save.ability)} saving throw${afterConds || af.onFail ? `, failed: ${[afterConds, af.onFail].filter(Boolean).join('; ')}` : ''}`
     const overridden = Object.keys(o).filter((k) => o[k as keyof typeof o] !== undefined && o[k as keyof typeof o] !== null)
     attacks.push({
       name: a.name, ...(sort ? { damageKeys: [`damage.${sort}`] } : {}), ...(sort || a.proficient !== false ? { keys: [...(sort ? [`attack.${sort}`] : []), ...(a.proficient !== false ? ['attack.proficient'] : [])] } : {}), toHit: saving ? null : (o.toHit ?? toHit), damage: o.damage ?? typedDmg(asWeapon, main),
-      damageType: [mainType, ...more.filter((x) => x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + ') || undefined, range: o.range ?? (a.longRange && a.range ? `${a.range.replace(/\s*(ft\.?|feet)$/i, '')}/${a.longRange}` : a.range), notes: o.notes ?? (told || undefined),
+      damageType: typesOf(mainType, more), range: o.range ?? (a.longRange && a.range ? `${a.range.replace(/\s*(ft\.?|feet)$/i, '')}/${a.longRange}` : a.range),
+      notes: o.notes ?? ([told, damageChoices && `or ${damageChoices.slice(1).map((c) => (splitTyped(c.damage) || !c.damageType ? c.damage : `${c.damage} ${c.damageType}`)).join(', or ')}`, afterText].filter(Boolean).join('; ') || undefined),
+      ...(damageChoices ? { damageChoices } : {}), ...(af ? { after: { dc: afterDc, ability: af.save.ability, ...(af.conditions?.length ? { conditions: af.conditions.map((c) => (reg.glossary[`condition:${c}`] ? `condition:${c}` : c)) } : {}), ...(af.applies ? { effect: af.applies } : {}) } } : {}),
       source: source === a.name ? ((o.range ?? a.range) && !/reach/i.test(o.range ?? a.range ?? '') ? 'Ranged Attack' : 'Melee Attack') : source,
       ...(a.conditions?.length ? { conditions: a.conditions.map((c) => (reg.glossary[`condition:${c}`] ? `condition:${c}` : c)) } : {}), ...(a.save ? { save: true } : {}), ...(a.kind === 'spell' || a.magical ? { magical: true } : {}),
       feature: key ? featureByKey.get(key) : undefined, ability: a.ability ?? 'str', proficient: a.proficient !== false, overridden,

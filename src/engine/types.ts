@@ -179,6 +179,10 @@ export interface AttackDef {
   area?: { shape: string; size: number }
   /** uses the Martial Arts die and Strength or Dexterity, whichever is better, as a Monk's Unarmed Strike */
   martialArts?: boolean
+  /** more damage: each adds to the one before, or with `or`, starts another choice ("1d6 fire + 1d8 cold", or "2d6 acid") */
+  more?: { damage: string; damageType?: string; or?: boolean }[]
+  /** a saving throw the creature it hits makes, and what failing it does */
+  after?: { save: { ability: string; dc?: Formula }; conditions?: string[]; applies?: string; onFail?: string }
 }
 
 export interface ChoiceOption {
@@ -1374,6 +1378,9 @@ export interface SkillDef { id: string; name: string; ability: string; /** More 
 export interface LanguageDef { id?: string; name: string; category?: string; description?: string; origin?: string }
 
 /** A character-level setting declared in rules.yaml. Read it in formulas as option.<id>. */
+/** Days, months and years are the calendar's own; a month is the year's days shared out over its months. */
+export type Lasting = { n: number; per: 'day' | 'month' | 'year' } | { per: 'dispelled' | 'permanent' }
+
 export interface EffectDef {
   id: string
   name: string
@@ -1405,6 +1412,8 @@ export interface EffectDef {
   rest?: 'ends' | 'outlasts'
   /** how long it lasts, in rounds (10 = 1 minute); counts down on New turn and can be changed on the sheet */
   duration?: number
+  /** how long it lasts in days, months or years of the calendar in use (it outlasts rests), or that it has no end of its own */
+  lasts?: Lasting
   /** conditions you have while this is on (Hidden gives Invisible) */
   conditions?: string[]
   /** it's about one skill or tool, chosen when it goes on. {pick} in its texts and keys is that skill's key, and {pickName} its name */

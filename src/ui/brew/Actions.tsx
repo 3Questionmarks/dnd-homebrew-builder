@@ -4,7 +4,7 @@ import { SpellGrants } from './SpellGrants'
 import { AddMenu } from './AddMenu'
 import { REACTION_ONS } from '../../engine/triggers'
 import { emptyAction, type ActionForm, type ActionKind, type ActionParts } from '../../engine/brew/actions'
-import type { Registry, TargetUse } from '../../engine/types'
+import type { Lasting, Registry, TargetUse } from '../../engine/types'
 import { AttackFields } from './Attack'
 import { ModTable, Options } from './Mods'
 import { Chips, Field, Segments, TextBox } from './parts'
@@ -46,7 +46,7 @@ export function UseFields({ p, set, reg, name }: { p: ActionParts; set: (p: Acti
     {p.rider && <RiderFields r={p.rider} set={(rider) => set({ ...p, rider })} reg={reg} />}
     <div className="brew-row">
       <Field label="Uses"><Segments label="Uses" value={uses} options={[['none', 'Unlimited'], ['own', 'Limited'], ['other', "Another feature's"]]}
-        onChange={(v) => set({ ...p, uses: v === 'own' ? p.uses ?? { name, max: 'prof', reset: 'long rest' } : undefined, spends: v === 'other' ? p.spends ?? '' : undefined })} /></Field>
+        onChange={(v) => set({ ...p, uses: v === 'own' ? p.uses ?? { name: name || 'Uses', max: 'prof', reset: 'long rest' } : undefined, spends: v === 'other' ? p.spends ?? '' : undefined })} /></Field>
       {p.uses && <>
         <Field label="How many"><ValueBox value={p.uses.max} reg={reg} onChange={(v) => set({ ...p, uses: { ...p.uses!, max: v } })} /></Field>
         <Field label="Back on"><select value={p.uses.reset ?? ''} onChange={(e) => set({ ...p, uses: { ...p.uses!, reset: e.target.value || undefined } })}>
@@ -79,25 +79,36 @@ export function UseFields({ p, set, reg, name }: { p: ActionParts; set: (p: Acti
   </div>
 }
 
-const TIMES: [string, string][] = [['turn', 'Until your next turn'], ['10', '1 minute'], ['100', '10 minutes'], ['600', '1 hour'], ['4800', '8 hours'], ['', 'Until it ends or a Long Rest']]
-/** an effect of its own: how long it lasts, and its modifiers */
-type Lasts = { duration?: number; untilTurn?: boolean; rest?: 'ends' | 'outlasts' }
-/** How long an effect lasts: until your next turn, a time, a number of rounds, or until it ends or a Long Rest */
+/** units with a number in front, and in rounds where they are rounds */
+const COUNTED: [string, string, number?][] = [['round', 'Rounds', 1], ['minute', 'Minutes', 10], ['hour', 'Hours', 600], ['day', 'Days'], ['month', 'Months'], ['year', 'Years']]
+const ENDLESS: [string, string][] = [['turn', 'Until your next turn'], ['rest', 'Until a Long Rest'], ['dispelled', 'Until dispelled or triggered'], ['permanent', 'Permanent']]
+/** an effect of its own: how long it lasts */
+type Lasts = { duration?: number; untilTurn?: boolean; rest?: 'ends' | 'outlasts'; lasts?: Lasting }
+const unitOf = (t: Lasts): [string, number] => {
+  if (t.untilTurn) return ['turn', 1]
+  if (t.lasts) return [t.lasts.per, 'n' in t.lasts ? t.lasts.n : 1]
+  if (t.duration) { const size = t.duration % 600 === 0 ? 600 : t.duration % 10 === 0 ? 10 : 1; return [COUNTED.find(([, , r]) => r === size)![0], t.duration / size] }
+  return [t.rest === 'ends' ? 'rest' : 'dispelled', 1]
+}
+/** How long an effect lasts: a number of rounds, minutes, hours, days, months or years, or until something ends it */
 export function LastsField({ t, set }: { t: Lasts; set: (t: Lasts) => void }) {
-  const time = t.untilTurn ? 'turn' : String(t.duration ?? '')
-  const known = TIMES.some(([v]) => v === time)
-  return <>
-    <Field label="Lasts"><select value={known ? time : 'rounds'} onChange={(e) => { const v = e.target.value; set({ untilTurn: v === 'turn' || undefined, duration: v === 'turn' || v === '' ? undefined : v === 'rounds' ? t.duration ?? 1 : +v, rest: v === '' ? 'ends' : undefined }) }}>
-      {TIMES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}<option value="rounds">A number of rounds</option></select></Field>
-    {!known && <Field label="Rounds"><input type="number" min={1} value={t.duration ?? 1} onChange={(e) => set({ ...t, duration: Math.max(1, +e.target.value || 1) })} /></Field>}
-  </>
+  const [unit, n] = unitOf(t), counted = COUNTED.some(([u]) => u === unit)
+  const put = (u: string, k: number) => {
+    const c = COUNTED.find(([x]) => x === u)
+    set(c ? (c[2] ? { duration: k * c[2] } : { lasts: { n: k, per: u as 'day' } }) : u === 'turn' ? { untilTurn: true } : u === 'rest' ? { rest: 'ends' } : { lasts: { per: u as 'dispelled' } })
+  }
+  return <Field label="Lasts"><div className="brew-row">
+    {counted && <input type="number" aria-label="How many" min={1} value={n} style={{ width: '5rem' }} onChange={(e) => put(unit, Math.max(1, Math.floor(+e.target.value || 1)))} />}
+    <select aria-label="Lasts" value={unit} onChange={(e) => put(e.target.value, counted ? n : 1)}>
+      {COUNTED.map(([v, w]) => <option key={v} value={v}>{w}</option>)}
+      {ENDLESS.map(([v, w]) => <option key={v} value={v}>{w}</option>)}</select></div></Field>
 }
 
 function OwnEffect({ o, set, reg, name }: { o: NonNullable<ActionParts['own']>; set: (o: NonNullable<ActionParts['own']>) => void; reg: Registry; name: string }) {
   return <>
     <div className="brew-row">
       <Field label="Called"><input value={o.name ?? ''} placeholder={name} onChange={(e) => set({ ...o, name: e.target.value || undefined })} /></Field>
-      <LastsField t={o} set={(t) => set({ ...o, ...t })} />
+      <LastsField t={o} set={(t) => set({ ...o, duration: t.duration, untilTurn: t.untilTurn, rest: t.rest, lasts: t.lasts })} />
     </div>
     <small className="muted">While it's on</small>
     <ModTable mods={o.gives.mods} onChange={(mods) => set({ ...o, gives: { ...o.gives, mods } })} reg={reg} />
@@ -198,21 +209,22 @@ function TargetFields({ t, set, remove, reg, effects }: { t: TargetUse; set: (t:
 }
 
 /** A feat's other features, each an action or not. */
-export function Actions({ list, onChange, reg }: { list: ActionForm[]; onChange: (l: ActionForm[]) => void; reg: Registry }) {
+export function Actions({ list, onChange, reg, feat }: { list: ActionForm[]; onChange: (l: ActionForm[]) => void; reg: Registry; /** the feat's name, for an action with none */ feat?: string }) {
   const set = (i: number, a: ActionForm) => onChange(list.map((x, j) => (j === i ? a : x)))
   return <div className="brew-actions-list">
     {list.map((a, i) => <article key={i} className="brew-action">
       <header className="brew-row"><Field label="Name" wide><input value={a.name} placeholder="e.g. Breath of Fire" onChange={(e) => set(i, { ...a, name: e.target.value })} /></Field>
         <button type="button" className="linkish danger" aria-label="Remove" title="Remove" onClick={() => onChange(list.filter((_, j) => j !== i))}>✕</button></header>
-      <UseFields p={a} set={(p) => set(i, { ...a, ...p })} reg={reg} name={a.name || 'it'} />
+      <UseFields p={a} set={(p) => set(i, { ...a, ...p })} reg={reg} name={a.name.trim() || feat?.trim() || ''} />
       <TextBox label="What it says" value={a.description} rows={3} onChange={(description) => set(i, { ...a, description })} />
       <details className="brew-more" open={!!a.short}><summary>Shorter text for the sheet</summary>
         <TextBox label="Short text" value={a.short} rows={2} onChange={(short) => set(i, { ...a, short })} /></details>
-      <details className="brew-more" open={a.gives.mods.length + a.gives.groups.length > 0}><summary>While you have it: modifiers, spells and choices</summary>
+      {/* what an action gives all the time is the feat's own, or an effect it puts on you: kept only where it's used already */}
+      {a.gives.mods.length + a.gives.groups.length > 0 && <details className="brew-more" open><summary>While you have it: modifiers, spells and choices</summary>
         <ModTable mods={a.gives.mods} onChange={(mods) => set(i, { ...a, gives: { ...a.gives, mods } })} reg={reg} />
         <SpellGrants mods={a.gives.mods} onChange={(mods) => set(i, { ...a, gives: { ...a.gives, mods } })} reg={reg} />
         <Options groups={a.gives.groups} onChange={(groups) => set(i, { ...a, gives: { ...a.gives, groups } })} reg={reg} />
-      </details>
+      </details>}
     </article>)}
     <button type="button" onClick={() => onChange([...list, emptyAction()])}>+ Add an action</button>
   </div>

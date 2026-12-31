@@ -49,6 +49,7 @@
 ## Effects of your own
 
 - The Homebrew page makes effects: name, icon (any of the app's own icons), the text shown when it's hovered, how long it lasts, whether it stacks, conditions it gives, effects it ends when it comes on, and modifiers while it's on. Actions can then put it on you or on others like any of the app's effects.
+- How long an effect lasts is a number and a unit: rounds, minutes, hours, days, months or years; or until your next turn, until a Long Rest, until dispelled or triggered, or permanent. Days, months and years are the calendar's in use when it goes on (a month is the year's days shared out over its months), and they outlast rests. Until dispelled and permanent work the same: it stays until it's taken off.
 - An effect is stored as a `kind: rules` file with that one effect in `effects:`, so a campaign takes it without a change to the database. Its key is `rules:effect-<id>`, which is how something needs it. An effect with the id of one of the app's takes its place.
 
 ## Reactions offered when something happens
@@ -80,6 +81,10 @@
 
 - The description box has the journal's kinds of formatting, written as tags so they're saved with the text: bold (`**`), `[i]`, `[u]`, `[strike]`, `[color=#hex]`, `[big]`, `[small]`, headings (`### `), bulleted (`• `) and numbered (`1. `) lists, a line across (`---`, drawn like the line under a feat's prerequisite), `[spoiler]` (hidden until clicked) and `[link=https://…]`. Only web links are made links. Fonts and pictures are left out. **Not confirmed.**
 - Buttons that add one of many things (a modifier, a prerequisite's condition, and the description box's Tooltip and Formula) open a menu: groups down the side, what's in the one picked beside them, a line saying what each does, and a search. Arrow keys move, Enter adds. Tooltip's groups are Rules, Conditions, Actions, and Other tooltips for any other kind (homebrew senses and so on). Picked with words selected, the tooltip goes around those words.
+- An attack's damage is a list: each row adds to the one before ("and") or starts another choice ("or"), picked in the Attack menu when it's rolled. 1d6 fire and 1d8 cold or 2d6 acid is two choices. `more: [{ damage: 1d8, damageType: cold }, { damage: 2d6, damageType: acid, or: true }]`.
+- An attack can hit automatically (no roll; `damageOnly`), and still give conditions. A hit, or an automatic one, can then call for a saving throw (`after: { save: { ability: con, dc }, conditions, applies, onFail }`). Failing it is offered as a "Give" button, as conditions on a hit are.
+- An attack with no name of its own is called what the action is.
+- Actions don't offer "While you have it" (modifiers, spells and choices of their own): what's always on is the feat's, and what using an action does is an effect it puts on you. Actions that already have some still show it.
 - The shorter text is what the sheet's Features list and action cards show, with "More" for the whole description. Tooltips about the feature use it too.
 
 - A choice in the editor (Choices) has its own name, description and short text. Its picks come all at once, or unlocked by level (`levels: [1, 1, 1, 8, 8, 8]` is 3 at level 1 and 3 more at 8). The levels count levels in the class (`levelsBy: class`, the default under a class or subclass) or character level (`levelsBy: character`, the default elsewhere), as 3Questionmarks asked: either can be picked. The editor always writes which. Picks not reached yet are shown as "3 more at level 8". Lists of options and the other "choose from" modifiers take the same levels.

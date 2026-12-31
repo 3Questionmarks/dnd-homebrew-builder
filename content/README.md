@@ -57,6 +57,8 @@ effects:
     #   save: { ability: dex, dc: "8 + prof + con", half: true } instead of an attack roll; without dc: spell save DC, or 8 + prof + `ability` (else Con)
     #   conditions: [prone] (a hit or a failed save gives them), onHit / onMiss / onFail / onSave: words, longRange: 120 ft.,
     #   area: { shape: cone, size: 15 }, martialArts: true (Martial Arts die, better of Str and Dex), magical: true (its damage is; spells' always is)
+    #   more: [{ damage: 1d8, damageType: cold }, { damage: 2d6, damageType: acid, or: true }] (adds to the damage, or with or: another choice of it),
+    #   after: { save: { ability: con, dc: 13 }, conditions: [poisoned], applies: <effect id>, onFail: words } (a save the creature it hits makes)
   - rider: { name: Searing Hit, when: hit, add: 1d6, type: fire, to: damage, resource: Searing Hit, oncePerTurn: true, weapons: [melee], takes: bonus }  # offered in the attack menu: before, hit or miss; takes: what picking it there spends
   - lessDamage: { from: attack, halve: true, reaction: true }   # offered in the damage menu; see below. magic: magical | nonmagical for only that damage
   - defense: [resist.fire, resist.all.nonmagical, immune.poison.magical]  # all = every damage type; .magical / .nonmagical: only that damage
@@ -646,6 +648,7 @@ An effect of your own (the Homebrew page's Effect form) is a file with `kind: ru
 
 Effects (rules.yaml `effects:`) can also have:
 - `group: Features` — the section of the Conditions editor's menu it's listed in (`General`, `Features`, `Spells` or `Automatic`), when what gives it isn't in the content to tell.
+- `lasts: { n: 3, per: day }` — how long, in days, months or years of the calendar in use (it outlasts rests); `lasts: { per: dispelled }` or `{ per: permanent }` for one with no end of its own. `duration: 10` is in rounds.
 - `conditions: [invisible]` — conditions you have while it's on (Hidden → Invisible)
 - `pick: skill` — it's about one skill or tool, chosen when it goes on. Write `{pick}` for it in keys
   (`advantage: ["{pick}"]`) and `{pickName}` in texts.

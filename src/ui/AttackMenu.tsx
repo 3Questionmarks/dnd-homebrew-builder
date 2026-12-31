@@ -1,3 +1,5 @@
+import { DamagePick } from './DamagePick'
+import { withDamage } from './damageChoice'
 import { AttackReactions } from './AttackReactions'
 import { GiveConditions } from './GiveConditions'
 import { useMemo, useRef, useState } from 'react'
@@ -82,7 +84,9 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   // the ammunition picked for this weapon, by its place in the inventory. Where all of it counts, the ordinary kind until one's picked
   const [ammo, setAmmo] = useState(''), counted = ammoCounts(char, reg), shots = shotsFor(char, reg, bare?.ammo), picked = shots.find((x) => x.e.uid === ammo) ?? (counted && !bare?.makesAmmo && shots[0] && !isSpecial(shots[0]) ? shots[0] : undefined)
   // the weapon with what the ammunition in it is better against
-  const own = from.attacks.find((w) => w.name === bare?.name && w.itemUid === bare.itemUid), a = own && picked?.it.onHit ? pickedFor(withShot(own, picked.it)) : bare
+  const own = from.attacks.find((w) => w.name === bare?.name && w.itemUid === bare.itemUid), a0 = own && picked?.it.onHit ? pickedFor(withShot(own, picked.it)) : bare
+  // the damage picked, for an attack that deals one of several
+  const [dmgPick, setDmgPick] = useState(0), a = withDamage(a0, dmgPick)
   const none = noAmmo(char, reg, a ?? {}) || (counted && !a?.makesAmmo && shots.length && !picked ? 'no ammunition picked' : '')
   const [res, setRes] = useState<{ a: ComputedAttack; shot?: Shot; faded?: boolean; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string; split?: RollResult['split'] }[]; /** the damage, while it hasn't been rolled */ later?: { expr: string; extras: Rider[] }; /** groups of extras one has been picked from */ groups?: string[]; hitHist?: RollResult[]; dmgHist?: RollResult[] } | null>(null)
   const st = settingsOf(char, reg)
@@ -224,12 +228,13 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
         {!only && <div className="atk-weapons">
           {attacks.map((w) => (w === plain0 ? bare : w)).map((w) => (
             <button key={w.name} className={`atk-w ${w.name === a.name ? 'on' : ''}`} aria-pressed={w.name === a.name}
-              onClick={() => { setPick(w.name); setTwo(null); setRes(null); setNote('') }}>
+              onClick={() => { setPick(w.name); setTwo(null); setDmgPick(0); setRes(null); setNote('') }}>
               <strong><ItemText text={w.name} /></strong>
               <small><span {...hitTip(comp, w, { mode: mode === 'auto' ? roller.mode : mode })}>{signed(w.toHit!)}{(() => { const bt = bonusText(comp, K.attackOf(w)); return bt && <span className="in-bonus"> {bt.text}</span> })()} to hit</span><RollTags comp={comp} keys={K.attackOf(w)} extraAdv={w.adv} extraDis={w.dis} noBonus /> · <span {...damageTip(w, two && w.name === a.name)}><DmgFormula expr={two && w.name === a.name && w.altDamage ? w.altDamage : w.damage} /></span></small>
             </button>
           ))}
         </div>}
+        <DamagePick a={a0} at={dmgPick} set={setDmgPick} />
         {a.altDamage && !only && (
           <div className="atk-opt">
             <span className="atk-opt-name">Grip <small className="muted">(versatile)</small></span>
@@ -372,7 +377,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
                 : <small key={h.key}>{h.on20 ? `${on20(h)}: ` : 'Hit? '}{h.name}{hitWords(h)}{h.note && `. ${h.note}`}</small>)}
               {res.shot?.it.fades === 'hit' && <button onClick={() => { update((c) => setFaded(c, reg, res.shot!, !res.faded)); setRes({ ...res, faded: !res.faded }) }}>{res.faded ? 'Missed? It keeps its magic' : 'Hit? It loses its magic'}</button>}
             </div>}
-            {!miss && res.a.conditions?.length ? <div className="atk-after"><GiveConditions a={res.a} {...{ char, comp, reg, roller }} /></div> : null}
+            {!miss && (res.a.conditions?.length || res.a.after) ? <div className="atk-after"><GiveConditions a={res.a} {...{ char, comp, reg, roller }} /></div> : null}
             {!miss && <AttackReactions className="atk-after" a={res.a} {...{ char, update, comp, reg, roller }} />}
             {(laters.length > 0 || inspired || spellsNow.length > 0) && (
               <div className="atk-after">

@@ -41,7 +41,7 @@ export function EffectEditor({ reg, start, others, fileName, onSave, onCancel }:
       </Section>
       <Section title="How long">
         <div className="brew-row">
-          <LastsField t={f} set={(t) => up({ duration: t.duration, untilTurn: t.untilTurn, rest: t.rest })} />
+          <LastsField t={f} set={(t) => up({ duration: t.duration, untilTurn: t.untilTurn, rest: t.rest, lasts: t.lasts })} />
           <label className="brew-check"><input type="checkbox" checked={f.stacks} onChange={(e) => up({ stacks: e.target.checked })} /> Can be on more than once, adding up</label>
         </div>
       </Section>
