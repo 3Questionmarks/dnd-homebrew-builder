@@ -1,3 +1,4 @@
+import { noteSwap, swapLock } from '../engine/swap'
 import { statTip } from './calcTip'
 import { offered } from '../engine/sources'
 import { OffTag } from './OffTag'
@@ -961,10 +962,14 @@ function Choosing(props: TabProps & { ch: ResolvedChoice }) {
     // drop nested selections under this choice so they don't linger after a change
     const choices = Object.fromEntries(Object.entries(c.choices).filter(([k]) => !k.startsWith(`${ch.key}/`)))
     choices[ch.key] = sel
-    return { ...c, choices }
+    return noteSwap({ ...c, choices }, ch.choice, ch.key, ch.selected, sel)
   })
+  // a pick that can only be swapped now and then
+  const locked = swapLock(props.char, ch.choice, ch.key)
   const toggle = (id: string) => {
     const count = ch.selected.filter((s) => s === id).length
+    if (locked && count > 0) return
+    if (locked && n === 1 && ch.selected.length) return
     if (n === 1) return setSel(count ? [] : [id])
     if (dup && count > 0 && ch.selected.length < n) return setSel([...ch.selected, id])
     if (count > 0) return setSel(ch.selected.filter((s) => s !== id))
@@ -1034,7 +1039,7 @@ function Choosing(props: TabProps & { ch: ResolvedChoice }) {
     <div className={`choice ${ch.selected.length < n && !ch.choice.unlimited ? 'open' : ''}`}>
       <div className="choice-label">
         <span>{ch.choice.name ?? 'Choose'}</span>
-        <span className={`count ${ch.selected.length < n && !ch.choice.unlimited ? 'todo' : 'done'}`}>{ch.selected.length}{ch.choice.unlimited ? '' : `/${n}`}{dup ? ' · can repeat' : ''}</span>
+        {locked && <small className="muted">{locked}</small>}<span className={`count ${ch.selected.length < n && !ch.choice.unlimited ? 'todo' : 'done'}`}>{ch.selected.length}{ch.choice.unlimited ? '' : `/${n}`}{dup ? ' · can repeat' : ''}</span>
         {later && <span className="muted small">{later}</span>}
       </div>
       {ch.choice.description && <div className="choice-desc entry-desc"><RichDoc text={ch.choice.description} /></div>}

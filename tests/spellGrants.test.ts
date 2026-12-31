@@ -46,3 +46,63 @@ describe('spells a feature gives', () => {
     expect(back.choices).toEqual(choices)
   })
 })
+
+describe('more ways to give spells', () => {
+  it('components, Concentration, and a spell given only from a level', () => {
+    const f = () => ch({ effects: [{ spells: [{ spell: 'shield', components: 'none' }, { spell: 'bless', concentration: false, components: 'VS' }, { spell: 'fireball', atLevel: 5 }] }] }, {})
+    const mine = (level: number) => { const c = { ...f(), level }; return spellsOf(c as never, compute(c as never, r), r) }
+    const at5 = mine(5)
+    expect(at5.find((x) => x.def.id === 'shield')!.def.components).toBe('')
+    const bless = at5.find((x) => x.def.id === 'bless')!.def
+    expect(bless.concentration).toBe(false)
+    expect(bless.components).toBe('VS')
+    expect(at5.some((x) => x.def.id === 'fireball')).toBe(true)
+    expect(mine(4).some((x) => x.def.id === 'fireball')).toBe(false)
+  })
+  it('a pick that swaps after a Long Rest, or on a new level', async () => {
+    const { swapLock, noteSwap } = await import('../src/engine/swap')
+    const { markRest } = await import('../src/engine/daily')
+    const choice = { id: 'sp', from: 'spells', swap: 'long' } as const
+    let c = ch({}) as never as Parameters<typeof swapLock>[0]
+    expect(swapLock(c, choice, 'k')).toBe('')
+    c = noteSwap(c, choice, 'k', ['a'], ['a', 'b'])
+    expect(swapLock(c, choice, 'k')).toBe('')
+    c = noteSwap(c, choice, 'k', ['a'], ['b'])
+    expect(swapLock(c, choice, 'k')).not.toBe('')
+    c = markRest(c, 0)
+    expect(swapLock(c, choice, 'k')).toBe('')
+    const lv = { ...choice, swap: 'level' as const }
+    c = noteSwap(c, lv, 'j', ['a'], [])
+    expect(swapLock(c, lv, 'j')).not.toBe('')
+    expect(swapLock({ ...c, level: c.level + 1 }, lv, 'j')).toBe('')
+  })
+  it('the editor keeps them', () => {
+    const effects = [{ spells: [{ spell: 'shield', components: 'none', concentration: false, atLevel: 3 }] }]
+    const choices = [{ id: 'spell', name: 'Spell', from: 'spells', level: 1, swap: 'level' }]
+    const back = partsOf(givesOf(effects as never, choices as never))
+    expect(back.effects).toEqual(effects)
+    expect(back.choices).toEqual(choices)
+  })
+})
+
+describe('the ability and class of spells a feature gives', () => {
+  const pick = (comp: ReturnType<typeof compute>, kind: string) => comp.choices.find((x) => x.key.endsWith(`/~${kind}`))
+  it('their class spellcasting ability; without a class they choose Int, Wis or Cha', () => {
+    const wiz = { ...ch({ effects: [{ spells: [{ spell: 'light' }] }] }), classId: 'wizard' }
+    const cw = compute(wiz as never, r)
+    expect(pick(cw, 'ability')).toBeUndefined()
+    expect(cw.granted[0].ability).toBe('int')
+    const none = compute(ch({ effects: [{ spells: [{ spell: 'light' }] }] }) as never, r)
+    expect(pick(none, 'ability')!.options.map((o) => o.id)).toEqual(['int', 'wis', 'cha'])
+    const chosen = compute(ch({ effects: [{ spells: [{ spell: 'light' }] }] }, { 'custom/f/~ability': ['wis'] }) as never, r)
+    expect(chosen.granted[0].ability).toBe('wis')
+    const any = compute({ ...wiz, customFeatures: [{ id: 'f', name: 'Gift', effects: [{ spells: [{ spell: 'light', ability: 'choose' }] }] }] } as never, r)
+    expect(pick(any, 'ability')!.options).toHaveLength(3)
+  })
+  it('one of their classes, which they pick', () => {
+    const c = { ...ch({ effects: [{ spells: [{ spell: 'light', cls: 'choose' }] }] }, { 'custom/f/~class': ['fighter'] }), classId: 'fighter' }
+    const comp = compute(c as never, r)
+    expect(pick(comp, 'class')).toBeUndefined()
+    expect(comp.granted[0].cls).toBe('fighter')
+  })
+})

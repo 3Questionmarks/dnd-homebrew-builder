@@ -126,7 +126,11 @@ choices:
     #   facets: { tag: [damage], type: [fire], attack: [ranged], save: [dex], time: [bonus], keep: [ritual, concentration], condition: [prone] },
     #   choose: 0 for as many as they like (otherwise one spell that fits is given), and how the picked ones are cast:
     #   spell: { ability: int, free: { by: number, n: "prof + 1", per: long }, castAt: 3, noSlot: true, cls: wizard,
-    #            time: 1 bonus action, range: { set: 300 } or { times: 2 } or { add: 30 }, prepared: true }
+    #            time: 1 bonus action, range: { set: 300 } or { times: 2 } or { add: 30 }, prepared: true,
+    #            components: none or VS, concentration: false, atLevel: 5 (given spells: from that class or character level) }
+    #   ability: choose — they pick Int, Wis or Cha; left out — their class's spellcasting ability, picked between several or without a class
+    #   cls: choose — one of the classes they have, which they pick
+    #   swap: long or level — a pick can only be swapped for another after each Long Rest, or once a level
     #   the same goes for a spell given in effects: spells: [{ spell: fire_bolt, range: { times: 2 } }]
     # from: abilities with spellAbility: true — the pick is the ability the feature's spells are cast with
     skipsDm: true               # feats only: no DM's permission needed for those whose prerequisite asks for it (an Epic Boon at level 19)

@@ -118,12 +118,13 @@ export function itemNumbers(x: PowerOf): { dc?: number; hit?: number } {
   return { dc: dc === undefined ? undefined : +dc, hit: hit ? +(hit[1] ?? hit[2] ?? hit[3]) : undefined }
 }
 
-/** A spell as what gives it says: another casting time, its range changed */
+/** A spell as what gives it says: another casting time, range, components or Concentration */
 function givenWay(d: SpellDef, s: OwnSpell): SpellDef {
-  if (!s.time && !s.range) return d
+  if (!s.time && !s.range && s.components === undefined && s.concentration === undefined) return d
   const r = d.range?.match(/^(\d+)(\s*(?:feet|ft\.?|foot))/i), x = s.range
   const feet = x && (r || x.set !== undefined) ? (x.set ?? (+r![1] + (x.add ?? 0)) * (x.times ?? 1)) : undefined
-  return { ...d, ...(s.time ? { time: s.time } : {}), ...(feet !== undefined ? { range: r ? d.range!.replace(r[0], `${Math.floor(feet)}${r[2]}`) : `${Math.floor(feet)} feet` } : {}) }
+  return { ...d, ...(s.time ? { time: s.time } : {}), ...(s.components !== undefined ? { components: s.components === 'none' ? '' : s.components, ...(s.components.includes('M') ? {} : { material: undefined }) } : {}),
+    ...(s.concentration !== undefined ? { concentration: s.concentration } : {}), ...(feet !== undefined ? { range: r ? d.range!.replace(r[0], `${Math.floor(feet)}${r[2]}`) : `${Math.floor(feet)} feet` } : {}) }
 }
 /** The modifiers that go for this spell (`spellBonus`): by its level, the ability it's cast with, its class, or the spell itself */
 type SpellMod = { label: string; how: 'add' | 'multiply' | 'setBase' | 'set'; set?: string; type?: string; dice?: string; amount: number }
