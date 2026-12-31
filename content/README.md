@@ -56,9 +56,10 @@ effects:
     #   kind: spell (the spell attack bonus and spell save DC, no modifier on damage) or general; leave it out for a weapon's numbers
     #   save: { ability: dex, dc: "8 + prof + con", half: true } instead of an attack roll; without dc: spell save DC, or 8 + prof + `ability` (else Con)
     #   conditions: [prone] (a hit or a failed save gives them), onHit / onMiss / onFail / onSave: words, longRange: 120 ft.,
-    #   area: { shape: cone, size: 15 }, martialArts: true (Martial Arts die, better of Str and Dex)
+    #   area: { shape: cone, size: 15 }, martialArts: true (Martial Arts die, better of Str and Dex), magical: true (its damage is; spells' always is)
   - rider: { name: Searing Hit, when: hit, add: 1d6, type: fire, to: damage, resource: Searing Hit, oncePerTurn: true, weapons: [melee], takes: bonus }  # offered in the attack menu: before, hit or miss; takes: what picking it there spends
-  - lessDamage: { from: attack, halve: true, reaction: true }   # offered in the damage menu; see below
+  - lessDamage: { from: attack, halve: true, reaction: true }   # offered in the damage menu; see below. magic: magical | nonmagical for only that damage
+  - defense: [resist.fire, resist.all.nonmagical, immune.poison.magical]  # all = every damage type; .magical / .nonmagical: only that damage
   - saveWhen: { advantage: "to avoid or end the [c]Poisoned[/c] condition" }   # or `disadvantage`: on saves against some things, listed under Saving throws
   - note: "You can breathe underwater"   # reminder on the sheet, may contain {formula}
   - add: { ac: 1 }                # on an item that requires attunement: effects only work while attuned,

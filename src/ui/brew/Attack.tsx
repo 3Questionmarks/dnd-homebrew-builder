@@ -45,6 +45,7 @@ export function AttackFields({ a, set, reg }: { a: AttackDef; set: (a: AttackDef
     {kind === 'weapon' && <div className="brew-row">
       <label className="brew-check"><input type="checkbox" checked={!!a.natural} onChange={(e) => put({ natural: e.target.checked || undefined })} /> A natural weapon (claws, bite…)</label>
       <label className="brew-check"><input type="checkbox" checked={!!a.martialArts} onChange={(e) => put({ martialArts: e.target.checked || undefined })} /> Uses Martial Arts</label>
+      {a.kind !== 'spell' && <label className="brew-check"><input type="checkbox" checked={!!a.magical} onChange={(e) => put({ magical: e.target.checked || undefined })} /> Its damage is magical</label>}
     </div>}
     <div className="brew-group"><small className="muted">{a.save ? 'A failed save gives' : 'A hit gives'}</small>
       <Chips label="Conditions" value={a.conditions ?? []} options={conditions.map((c): [string, string] => [c.id.replace(/^condition:/, ''), c.name])} onChange={(v) => put({ conditions: v.length ? v : undefined })} /></div>

@@ -89,7 +89,7 @@ export interface RollAsk {
   /** the DM only: what a failure gives */ conditions?: RollCondition[] | null
   answers: RollAnswer[]
 }
-export interface RollDamage { amount: number; type?: string }
+export interface RollDamage { amount: number; type?: string; /** from magic: a spell, a magic weapon */ magical?: boolean }
 /** `id` without 'condition:' */
 export interface RollCondition { id: string; name: string }
 export interface RollAnswer {

@@ -602,19 +602,19 @@ function HitPointsBox({ char, update, comp, reg, onDetails, roller, history }: H
 function Defenses({ comp, reg, onEdit }: TabProps & { onEdit: () => void }) {
   const list = comp.defenses.filter((d) => !d.suppressed)
   const label = (key: string) => {
-    const [kind, type] = key.split('.')
-    const name = kind === 'conditionImmune' ? (reg.glossary[`condition:${type}`]?.name ?? type) : type[0].toUpperCase() + type.slice(1)
-    return { kind, name }
+    const [kind, type, magic] = key.split('.')
+    const name = kind === 'conditionImmune' ? (reg.glossary[`condition:${type}`]?.name ?? type) : type === 'all' ? 'All damage' : type[0].toUpperCase() + type.slice(1)
+    return { kind, name, magic: magic === 'magical' ? ' (magical)' : magic === 'nonmagical' ? ' (non-magical)' : '' }
   }
   const ICON: Record<string, string> = { resist: '½', immune: '∅', vulnerable: '×2', conditionImmune: '∅' }
   return (
     <PopBox className="s2-defenses" onEdit={onEdit} label="Defenses" count={list.length}>
         {list.length === 0 && <span className="muted small">None</span>}
         {list.map((d) => {
-          const { kind, name } = label(d.key)
+          const { kind, name, magic } = label(d.key)
           const what = { resist: 'Resistance', immune: 'Immunity', vulnerable: 'Vulnerability', conditionImmune: 'Condition immunity' }[kind]
-          return <span key={d.key} className={`def-chip def-${kind} ${d.manual ? 'sheet' : ''}`} title={`${what} to ${name}${d.manual ? ' · added on the sheet' : ` · from ${d.sources.join(', ')}`}`}>
-            <b>{ICON[kind]}</b> {kind === 'conditionImmune' ? name : <DmgText text={name} />}{d.manual && '*'}
+          return <span key={d.key} className={`def-chip def-${kind} ${d.manual ? 'sheet' : ''}`} title={`${what} to ${name}${magic}${d.manual ? ' · added on the sheet' : ` · from ${d.sources.join(', ')}`}`}>
+            <b>{ICON[kind]}</b> {kind === 'conditionImmune' ? name : <DmgText text={name} />}{magic && <small>{magic}</small>}{d.manual && '*'}
           </span>
         })}
     </PopBox>

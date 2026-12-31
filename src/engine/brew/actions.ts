@@ -47,7 +47,7 @@ export interface ActionForm extends ActionParts {
 export const emptyParts = (): ActionParts => ({ takes: [], target: [] })
 export const emptyAction = (): ActionForm => ({ ...emptyParts(), action: 'action', name: '', description: '', short: '', gives: { mods: [], groups: [] }, rest: {} })
 
-const ATTACK_KEYS = ['name', 'ability', 'toHit', 'proficient', 'damage', 'damageType', 'damageOnly', 'addAbilityToDamage', 'range', 'notes', 'natural', 'kind', 'save', 'onHit', 'onMiss', 'onFail', 'onSave', 'conditions', 'longRange', 'area', 'martialArts']
+const ATTACK_KEYS = ['magical', 'name', 'ability', 'toHit', 'proficient', 'damage', 'damageType', 'damageOnly', 'addAbilityToDamage', 'range', 'notes', 'natural', 'kind', 'save', 'onHit', 'onMiss', 'onFail', 'onSave', 'conditions', 'longRange', 'area', 'martialArts']
 const RIDER_KEYS = ['name', 'when', 'add', 'type', 'to', 'resource', 'oncePerTurn', 'weapons', 'takes']
 const OWN_KEYS = ['name', 'duration', 'rest', 'untilTurn', 'effects']
 const SAVE_NOTE = /^DC \{8 \+ prof \+ (\w+)\} (\w+) saving throw(?:, (.*))?$/

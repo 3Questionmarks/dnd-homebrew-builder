@@ -4,7 +4,7 @@ import type { Roller } from '../App'
 import { slotLeft, takeAction } from '../engine/actions'
 import { bodyDefences, bodyTakes, hpLeft, hurtItem, wornBodies } from '../engine/body'
 import { DAMAGE_TYPES, type Computed } from '../engine/compute'
-import { damageTaken, defencesOf, reductionFits, type DamageFrom, type DamagePart, type Defence, type LessDamage } from '../engine/damageTaken'
+import { damageTaken, defenceParts, defencesOf, reductionFits, type DamageFrom, type DamagePart, type Defence, type LessDamage } from '../engine/damageTaken'
 import { roll } from '../engine/dice'
 import type { Character, Registry } from '../engine/types'
 import { inBody } from './InBody'
@@ -13,7 +13,7 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 const MARK: Record<Defence, [string, string]> = { resist: ['½', 'Resistance'], immune: ['∅', 'Immunity'], vulnerable: ['×2', 'Vulnerability'] }
 /** What damage came from, for the history. */
 export interface Cause { what: string; by?: string; more?: string[] }
-type Row = { id: number; amount: string; type: string; ignore: Defence[] }
+type Row = { id: number; amount: string; type: string; ignore: Defence[]; magical?: boolean }
 
 /** Damage by type: what it came from, your defences against it, and what you use to lower it. */
 export function DamageMenu({ start, from, name, char, comp, reg, roller, onTake, onClose }: {
@@ -21,7 +21,7 @@ export function DamageMenu({ start, from, name, char, comp, reg, roller, onTake,
   /** the damage left, and what using the reductions costs */ onTake: (damage: number, spend: (c: Character) => Character, why: Cause) => void; onClose: () => void
 }) {
   const next = useRef(1)
-  const [rows, setRows] = useState<Row[]>(typeof start === 'string' ? [{ id: 0, amount: start, type: '', ignore: [] }] : start.map((p, i) => ({ id: -i, amount: String(p.amount), type: p.type ?? '', ignore: [] })))
+  const [rows, setRows] = useState<Row[]>(typeof start === 'string' ? [{ id: 0, amount: start, type: '', ignore: [] }] : start.map((p, i) => ({ id: -i, amount: String(p.amount), type: p.type ?? '', ignore: [], magical: p.magical })))
   const [src, setSrc] = useState<DamageFrom>({ from: 'attack', save: 'dex', half: true, saved: false, ...from })
   // reductions switched on (or, for Evasion, off) by hand, and what each one's dice came to
   const [picked, setPicked] = useState<Record<string, boolean>>({}), [rolled, setRolled] = useState<Record<string, number>>({})
@@ -30,9 +30,9 @@ export function DamageMenu({ start, from, name, char, comp, reg, roller, onTake,
   useEffect(() => { first.current?.focus() }, [])
 
   const set = (id: number, to: Partial<Row>) => setRows((l) => l.map((r) => (r.id === id ? { ...r, ...to } : r)))
-  const parts: DamagePart[] = rows.map((r) => ({ amount: parseInt(r.amount, 10) || 0, type: r.type || undefined, ignore: r.ignore }))
+  const parts: DamagePart[] = rows.map((r) => ({ amount: parseInt(r.amount, 10) || 0, type: r.type || undefined, ignore: r.ignore, magical: r.magical }))
   // a type of the user's own counts once something on the sheet defends against it
-  const types = [...new Set([...DAMAGE_TYPES, ...rows.flatMap((r) => r.type || []), ...comp.defenses.filter((d) => /^(resist|immune|vulnerable)\./.test(d.key)).map((d) => d.key.slice(d.key.indexOf('.') + 1))])]
+  const types = [...new Set([...DAMAGE_TYPES, ...rows.flatMap((r) => r.type || []), ...comp.defenses.filter((d) => /^(resist|immune|vulnerable)\./.test(d.key)).map((d) => defenceParts(d.key).type).filter((t) => t !== 'all')])]
 
   const key = (l: LessDamage) => `${l.source}/${l.name}`
   const list = comp.lessDamage.filter((l) => reductionFits(l, src, parts))
@@ -54,15 +54,15 @@ export function DamageMenu({ start, from, name, char, comp, reg, roller, onTake,
     }
     setPicked((x) => ({ ...x, [k]: to }))
   }
-  const res = damageTaken(parts, src, using.map((by) => ({ by, amount: rolled[key(by)] })), (t) => defencesOf(comp, t), parseInt(other, 10) || 0)
+  const res = damageTaken(parts, src, using.map((by) => ({ by, amount: rolled[key(by)] })), (t, m) => defencesOf(comp, t, m), parseInt(other, 10) || 0)
   const entered = parts.some((p) => p.amount > 0)
   // what you wear that has Hit Points of its own
   const worn = wornBodies(char, reg).map((w) => ({ ...w, takes: bodyTakes(w.body, parts, src) })), [struck, setStruck] = useState<Record<string, boolean>>({})
   const cause = (): Cause => {
     const save = src.from === 'save' && `${reg.rules.abilities.find((a) => a.id === src.save)?.name ?? ''} save (${src.saved ? 'succeeded' : 'failed'})`.trim()
     const kinds = parts.flatMap((p, i) => {
-      const now = res.parts[i], defs = defencesOf(comp, p.type).filter((d) => !p.ignore?.includes(d)).map((d) => MARK[d][1])
-      return p.amount > 0 && (p.type || now !== p.amount || parts.length > 1) ? [`${p.amount} ${p.type ? cap(p.type) : 'damage'}${now !== p.amount ? ` → ${now}` : ''}${defs.length ? ` (${defs.join(', ')})` : ''}`] : []
+      const now = res.parts[i], defs = defencesOf(comp, p.type, p.magical).filter((d) => !p.ignore?.includes(d)).map((d) => MARK[d][1])
+      return p.amount > 0 && (p.type || now !== p.amount || parts.length > 1) ? [`${p.amount} ${p.magical ? 'magical ' : ''}${p.type ? cap(p.type) : 'damage'}${now !== p.amount ? ` → ${now}` : ''}${defs.length ? ` (${defs.join(', ')})` : ''}`] : []
     })
     const less = [...using.map((l) => l.name), ...(parseInt(other, 10) ? ['other reduction'] : [])]
     return { what: name ?? (save || (src.from === 'attack' ? 'An attack' : BY_HAND)), more: [...(name && save && !name.includes(' save') ? [save] : []), ...kinds, ...(less.length ? [`Lowered by ${less.join(', ')}`] : [])] }
@@ -91,7 +91,8 @@ export function DamageMenu({ start, from, name, char, comp, reg, roller, onTake,
                 <option value="">No type</option>
                 {types.map((t) => <option key={t} value={t}>{cap(t)}</option>)}
               </select>
-              <span className="dmg-defs">{defencesOf(comp, r.type).map((d) => {
+              <button type="button" className={`chip dmg-magic ${r.magical ? 'on' : ''}`} aria-pressed={!!r.magical} title="It comes from magic: a spell, a magic weapon" onClick={() => set(r.id, { magical: !r.magical, ignore: [] })}>Magical</button>
+              <span className="dmg-defs">{defencesOf(comp, r.type, r.magical).map((d) => {
                 const off = r.ignore.includes(d)
                 return <button type="button" key={d} className={`def-chip def-${d} ${off ? 'off' : ''}`} aria-pressed={!off} title={`${MARK[d][1]} to ${cap(r.type)}\n${off ? 'Ignored for this damage' : 'Click if this damage ignores it'}`}
                   onClick={() => set(r.id, { ignore: off ? r.ignore.filter((x) => x !== d) : [...r.ignore, d] })}><b>{MARK[d][0]}</b> {MARK[d][1]}</button>

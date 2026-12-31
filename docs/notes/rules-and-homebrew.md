@@ -44,6 +44,11 @@
 - Feat categories: Origin, General, Fighting Style, Epic Boon and Racial (feats for one species), or any other. Tags come from `FEAT_TAGS` (`src/engine/featTags.ts`) plus any of your own. They filter the feat list, and prerequisites can count them.
 - **Download for the site** gives the file for `content/<kind>/`, to add it for everyone through a pull request. Site content goes in the code, not the database, so it's tested and works without an account. While the repository is public, only SRD text or 3Questionmarks' own goes in; text from the books stays personal or campaign homebrew.
 
+## Magical damage
+
+- Resistance, Immunity and Vulnerability can be to one damage type or to all damage, and to any damage, only non-magical damage, or only magical damage ("Resistant to all non-magical damage" is one modifier). "Less damage taken" can be limited the same way.
+- Damage is non-magical unless it's marked: each line of the damage menu, and of the damage a DM asks a roll for, has a "Magical" switch. A player's attacks know whether they're magical: spells, magic weapons (with a rarity or a bonus) and attacks marked as magical are. An "all damage" defence meets damage of every type, but not untyped damage, which no defence meets.
+
 ## Feat prerequisites
 
 - A feat's text reads as a book's: **Prerequisite:** first, then what kind of feat it is in italics ("Origin Feat", "Epic Boon" without "Feat", "Dwarf Racial Feat", taking the species from the prerequisite or the tags), then the description. A General feat, or an unnamed Other, has no kind line. An option's line is its list. In the editor the categories go General, Origin, Racial, Epic Boon, Other.
