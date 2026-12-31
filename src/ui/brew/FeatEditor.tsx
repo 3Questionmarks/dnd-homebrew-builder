@@ -18,7 +18,8 @@ import { emptyAction, emptyParts, type ActionParts } from '../../engine/brew/act
 import { Chips, Field, Section, Segments, TextBox } from './parts'
 import { Prereqs } from './Prereqs'
 import { FEAT_TAGS } from '../../engine/featTags'
-import { replacesCore } from '../homebrewKinds'
+import { kindName, replacesCore } from '../homebrewKinds'
+import { autoNeeds } from '../../engine/brew/needs'
 
 const CATEGORIES: [string, string][] = [['general', 'General'], ['origin', 'Origin'], ['racial', 'Racial'], ['epic_boon', 'Epic Boon']]
 
@@ -35,13 +36,20 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, opt
   onCancel: () => void
 }) {
   const ability = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.name ?? id
-  const [f, setF] = useState<FeatForm>(() => (start ? featForm(start, reg) : option ? emptyOption(optionLists(reg)[0]?.name) : emptyFeat()))
+  const [f, setF] = useState<FeatForm>(() => {
+    if (!start) return option ? emptyOption(optionLists(reg)[0]?.name) : emptyFeat()
+    // what's worked out from what it uses isn't kept as chosen, so it goes when that does
+    const g = featForm(start, reg), was = autoNeeds(start, reg, homebrewEntries(others))
+    return { ...g, needs: g.needs.filter((k) => !was.homebrew.includes(k)), needsBooks: g.needsBooks?.filter((b) => !was.books.includes(b)) }
+  })
   // an option is a feat in all but where it's offered: in a list, to what can take it
   const isOpt = f.list !== undefined, coll: Record<string, FeatDef> = isOpt ? reg.options as unknown as Record<string, FeatDef> : reg.feats, what = isOpt ? 'option' : 'feat'
   const lists = optionLists(reg)
   const up = (p: Partial<FeatForm>) => setF((x) => ({ ...x, ...p })), [tagDraft, setTagDraft] = useState('')
-  const feat = useMemo(() => featOf(f), [f])
-  const id = String(feat.id ?? slug(f.name)), name = fileName ?? `${what}-${id || 'new'}.yaml`
+  const entries = useMemo(() => homebrewEntries(others), [others])
+  const id = String(f.id || slug(f.name)), name = fileName ?? `${what}-${id || 'new'}.yaml`
+  const auto = useMemo(() => autoNeeds(featOf(f), reg, entries, `${what}:${id}`), [f, reg, entries, what, id])
+  const feat = useMemo(() => featOf({ ...f, needs: [...new Set([...auto.homebrew, ...f.needs])], needsBooks: [...new Set([...auto.books, ...f.needsBooks ?? []])] }), [f, auto])
   const text = featFile(feat), shown = useDeferredValue(text)
   // the feat as the app reads it, with the rest of this browser's homebrew
   const view = useMemo(() => {
@@ -50,7 +58,7 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, opt
   }, [shown, others, name, id, isOpt])
   const core = !!id && replacesCore({ kind: what, key: `${what}:${id}` })
   // the other homebrew there is, that this can need
-  const hb = useMemo(() => homebrewEntries(others).filter((e) => e.key !== `${what}:${id}` && e.kind !== 'rules' && !e.key.includes(':patch-')).sort((a, b) => a.name.localeCompare(b.name)), [others, id, what])
+  const hb = useMemo(() => entries.filter((e) => e.key !== `${what}:${id}` && (e.kind !== 'rules' || e.key.startsWith('rules:effect-')) && !e.key.includes(':patch-')).sort((a, b) => a.name.localeCompare(b.name)), [entries, id, what])
   const custom = !CATEGORIES.some(([c]) => c === f.category)
   const pre = prerequisiteOf(f, view.r)
   /** what the player picks when taking it */
@@ -121,10 +129,14 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, opt
       </Section>
 
       <Section title="Source">
-        {(hb.length > 0 || f.needs.length > 0) && <Field label="Needs this homebrew" wide><div className="brew-row">
-          <Chips label="Needs this homebrew" value={f.needs} options={f.needs.map((k): [string, string] => [k, hb.find((e) => e.key === k)?.name ?? k])} onChange={(needs) => up({ needs })} />
-          <select aria-label="Add homebrew it needs" value="" onChange={(e) => e.target.value && up({ needs: [...f.needs, e.target.value] })}><option value="">Add…</option>
-            {hb.filter((e) => !f.needs.includes(e.key)).map((e) => <option key={e.key} value={e.key}>{e.name} ({e.kind})</option>)}</select></div></Field>}
+        <Field label="Needs" wide><div className="brew-row brew-needs">
+          {auto.homebrew.map((k) => <span key={k} className="chip auto" title="It uses this">{entries.find((e) => e.key === k)?.name ?? k}</span>)}
+          {auto.books.map((b) => <span key={b} className="chip auto" title="It uses this">{b}</span>)}
+          <Chips label="Needs" value={[...f.needs, ...(f.needsBooks ?? []).map((b) => `book:${b}`)]} options={[...f.needs.map((k): [string, string] => [k, hb.find((e) => e.key === k)?.name ?? k]), ...(f.needsBooks ?? []).map((b): [string, string] => [`book:${b}`, b])]}
+            onChange={(v) => up({ needs: v.filter((k) => !k.startsWith('book:')), needsBooks: v.filter((k) => k.startsWith('book:')).map((k) => k.slice(5)) })} />
+          <select aria-label="Add something it needs" value="" onChange={(e) => { const v = e.target.value; if (v.startsWith('book:')) up({ needsBooks: [...f.needsBooks ?? [], v.slice(5)] }); else if (v) up({ needs: [...f.needs, v] }) }}><option value="">Add…</option>
+            <optgroup label="Books">{(reg.rules.books ?? []).filter((b) => !b.required && b.name !== 'Homebrew' && !auto.books.includes(b.name) && !f.needsBooks?.includes(b.name)).map((b) => <option key={b.name} value={`book:${b.name}`}>{b.name}</option>)}</optgroup>
+            {hb.length > 0 && <optgroup label="Homebrew">{hb.filter((e) => !f.needs.includes(e.key) && !auto.homebrew.includes(e.key)).map((e) => <option key={e.key} value={e.key}>{e.name} ({kindName(e)})</option>)}</optgroup>}</select></div></Field>
         <div className="brew-row">
           <Field label="Book"><select value={f.book ?? ''} onChange={(e) => up({ book: e.target.value || undefined })}><option value="">Homebrew</option>{(reg.rules.books ?? []).filter((b) => b.name !== "Homebrew").map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}</select></Field>
           <Field label="Page"><input value={f.page ?? ''} onChange={(e) => up({ page: e.target.value || undefined })} /></Field></div>

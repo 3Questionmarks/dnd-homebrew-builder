@@ -27,7 +27,7 @@ export function UseFields({ p, set, reg, name }: { p: ActionParts; set: (p: Acti
     if (k === 'temp') set({ ...p, tempHp: on ? 'prof' : undefined })
     if (k === 'applies') set({ ...p, applies: undefined, own: on ? { duration: 10, gives: { mods: [], groups: [] }, kept: {} } : undefined })
     if (k === 'takes') set({ ...p, takes: on ? [actions[0]?.name ?? 'Dash'] : [] })
-    if (k === 'attack') set({ ...p, attack: on ? { def: { name, damage: '1d6', damageType: 'bludgeoning' } } : undefined })
+    if (k === 'attack') set({ ...p, attack: on ? { def: { name: '', damage: '1d6', damageType: 'bludgeoning' } } : undefined })
     if (k === 'target') set({ ...p, target: on ? [{ effect: '' }] : [] })
   }
   const usedAs = p.with !== undefined ? 'with' : p.action ?? (p.rider ? 'other' : '')
@@ -57,7 +57,7 @@ export function UseFields({ p, set, reg, name }: { p: ActionParts; set: (p: Acti
         {[...new Set(spendable.map(([, g]) => g))].map((g) => <optgroup key={g} label={g}>{spendable.filter(([, x]) => x === g).map(([n]) => <option key={n} value={n}>{n}</option>)}</optgroup>)}</select></Field>}
     </div>
 
-    {card('attack', 'Attack or saving throw', p.attack && <AttackFields a={p.attack.def} set={(def) => set({ ...p, attack: { ...p.attack, def } })} reg={reg} />)}
+    {card('attack', 'Attack or saving throw', p.attack && <AttackFields a={p.attack.def} set={(def) => set({ ...p, attack: { ...p.attack, def } })} reg={reg} name={name} />)}
     {card('roll', 'Roll', <div className="brew-row">
       <Field label="Rolls"><ValueBox value={p.roll ?? ''} reg={reg} onChange={(v) => set({ ...p, roll: v })} /></Field>
       <label className="brew-check"><input type="checkbox" checked={!!p.heal} onChange={(e) => set({ ...p, heal: e.target.checked || undefined })} /> Heals you by it</label>
@@ -75,21 +75,29 @@ export function UseFields({ p, set, reg, name }: { p: ActionParts; set: (p: Acti
         set={(x) => set({ ...p, target: p.target.map((y, j) => (j === i ? x : y)) })} remove={() => set({ ...p, target: p.target.filter((_, j) => j !== i) })} />)}
       <button type="button" className="linkish" onClick={() => set({ ...p, target: [...p.target, { effect: '' }] })}>+ Another way to use it on others</button></div>)}
     {card('takes', 'Actions it lets you take', <Chips label="Actions" value={p.takes} options={[...new Set([...actions.map((a) => a.name), ...p.takes])].map((n) => [n, n])} onChange={(takes) => set({ ...p, takes })} />)}
-    {adding.length > 0 && <AddMenu label="+ What using it does" title="What using it does" items={adding.map(([id, n]) => ({ id, name: n, group: '' }))} onPick={(k) => toggle(k as Part, true)} />}
+    {adding.length > 0 && <AddMenu label="+ Effects" title="Effects" items={adding.map(([id, n]) => ({ id, name: n, group: '' }))} onPick={(k) => toggle(k as Part, true)} />}
   </div>
 }
 
 const TIMES: [string, string][] = [['turn', 'Until your next turn'], ['10', '1 minute'], ['100', '10 minutes'], ['600', '1 hour'], ['4800', '8 hours'], ['', 'Until it ends or a Long Rest']]
 /** an effect of its own: how long it lasts, and its modifiers */
-function OwnEffect({ o, set, reg, name }: { o: NonNullable<ActionParts['own']>; set: (o: NonNullable<ActionParts['own']>) => void; reg: Registry; name: string }) {
-  const time = o.untilTurn ? 'turn' : String(o.duration ?? '')
+type Lasts = { duration?: number; untilTurn?: boolean; rest?: 'ends' | 'outlasts' }
+/** How long an effect lasts: until your next turn, a time, a number of rounds, or until it ends or a Long Rest */
+export function LastsField({ t, set }: { t: Lasts; set: (t: Lasts) => void }) {
+  const time = t.untilTurn ? 'turn' : String(t.duration ?? '')
   const known = TIMES.some(([v]) => v === time)
+  return <>
+    <Field label="Lasts"><select value={known ? time : 'rounds'} onChange={(e) => { const v = e.target.value; set({ untilTurn: v === 'turn' || undefined, duration: v === 'turn' || v === '' ? undefined : v === 'rounds' ? t.duration ?? 1 : +v, rest: v === '' ? 'ends' : undefined }) }}>
+      {TIMES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}<option value="rounds">A number of rounds</option></select></Field>
+    {!known && <Field label="Rounds"><input type="number" min={1} value={t.duration ?? 1} onChange={(e) => set({ ...t, duration: Math.max(1, +e.target.value || 1) })} /></Field>}
+  </>
+}
+
+function OwnEffect({ o, set, reg, name }: { o: NonNullable<ActionParts['own']>; set: (o: NonNullable<ActionParts['own']>) => void; reg: Registry; name: string }) {
   return <>
     <div className="brew-row">
       <Field label="Called"><input value={o.name ?? ''} placeholder={name} onChange={(e) => set({ ...o, name: e.target.value || undefined })} /></Field>
-      <Field label="Lasts"><select value={known ? time : 'rounds'} onChange={(e) => { const v = e.target.value; set({ ...o, untilTurn: v === 'turn' || undefined, duration: v === 'turn' || v === '' ? undefined : v === 'rounds' ? o.duration ?? 1 : +v, rest: v === '' ? 'ends' : undefined }) }}>
-        {TIMES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}<option value="rounds">A number of rounds</option></select></Field>
-      {!known && <Field label="Rounds"><input type="number" min={1} value={o.duration ?? 1} onChange={(e) => set({ ...o, duration: Math.max(1, +e.target.value || 1) })} /></Field>}
+      <LastsField t={o} set={(t) => set({ ...o, ...t })} />
     </div>
     <small className="muted">While it's on</small>
     <ModTable mods={o.gives.mods} onChange={(mods) => set({ ...o, gives: { ...o.gives, mods } })} reg={reg} />

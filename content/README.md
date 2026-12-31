@@ -509,7 +509,7 @@ With `base:` the copy takes the chosen item's damage, AC, properties and weight,
 `Any Weapon that Deals Bludgeoning Damage` work too.
 
 Outside the folder layout (for example in the Homebrew tab), add `kind: class | subclass | species | background | feat | item | rules`,
-and `class: <id>` for subclasses. An entry with the same id as an existing one replaces it. Homebrew with a new id can instead say `replaces: <id>` (the original is hidden, and this is offered wherever it was named; several are a choice among them) or `alongside: <id>` (offered with it). Characters that have the original keep it. `needsHomebrew: [spell:frost_ray, feat:frost_adept]` names other homebrew an entry can't be used without: while one is missing or switched off, so is this.
+and `class: <id>` for subclasses. An entry with the same id as an existing one replaces it. Homebrew with a new id can instead say `replaces: <id>` (the original is hidden, and this is offered wherever it was named; several are a choice among them) or `alongside: <id>` (offered with it). Characters that have the original keep it. `needsHomebrew: [spell:frost_ray, feat:frost_adept]` names other homebrew an entry can't be used without: while one is missing or switched off, so is this. An effect of your own is `rules:effect-<id>`. `needsBooks: [The Book of Many Things]` names books it can't be used without: while one is switched off, so is this.
 
 ### Spells
 
@@ -641,6 +641,8 @@ on a feature lists actions it lets you take with its own kind of action, as Cunn
 `{formula|book words|template}` in any description: with "Fill in your numbers in rule text"
 on, the sheet shows the template with `#` replaced by the value; hovering shows the book words
 and the calculation. With it off, the book words are shown. `{formula}` alone shows just the value.
+
+An effect of your own (the Homebrew page's Effect form) is a file with `kind: rules` and just `effects: [ … ]` holding it; it's listed under its own name.
 
 Effects (rules.yaml `effects:`) can also have:
 - `group: Features` — the section of the Conditions editor's menu it's listed in (`General`, `Features`, `Spells` or `Automatic`), when what gives it isn't in the content to tell.
