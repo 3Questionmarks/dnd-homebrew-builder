@@ -4,7 +4,7 @@ import { SpellGrants } from './SpellGrants'
 import { AddMenu } from './AddMenu'
 import { REACTION_ONS } from '../../engine/triggers'
 import { emptyAction, type ActionForm, type ActionKind, type ActionParts } from '../../engine/brew/actions'
-import type { Registry, TargetUse } from '../../engine/types'
+import type { Lasting, Registry, TargetUse } from '../../engine/types'
 import { AttackFields } from './Attack'
 import { ModTable, Options } from './Mods'
 import { Chips, Field, Segments, TextBox } from './parts'
@@ -79,25 +79,36 @@ export function UseFields({ p, set, reg, name }: { p: ActionParts; set: (p: Acti
   </div>
 }
 
-const TIMES: [string, string][] = [['turn', 'Until your next turn'], ['10', '1 minute'], ['100', '10 minutes'], ['600', '1 hour'], ['4800', '8 hours'], ['', 'Until it ends or a Long Rest']]
-/** an effect of its own: how long it lasts, and its modifiers */
-type Lasts = { duration?: number; untilTurn?: boolean; rest?: 'ends' | 'outlasts' }
-/** How long an effect lasts: until your next turn, a time, a number of rounds, or until it ends or a Long Rest */
+/** units with a number in front, and in rounds where they are rounds */
+const COUNTED: [string, string, number?][] = [['round', 'Rounds', 1], ['minute', 'Minutes', 10], ['hour', 'Hours', 600], ['day', 'Days'], ['month', 'Months'], ['year', 'Years']]
+const ENDLESS: [string, string][] = [['turn', 'Until your next turn'], ['rest', 'Until a Long Rest'], ['dispelled', 'Until dispelled or triggered'], ['permanent', 'Permanent']]
+/** an effect of its own: how long it lasts */
+type Lasts = { duration?: number; untilTurn?: boolean; rest?: 'ends' | 'outlasts'; lasts?: Lasting }
+const unitOf = (t: Lasts): [string, number] => {
+  if (t.untilTurn) return ['turn', 1]
+  if (t.lasts) return [t.lasts.per, 'n' in t.lasts ? t.lasts.n : 1]
+  if (t.duration) { const size = t.duration % 600 === 0 ? 600 : t.duration % 10 === 0 ? 10 : 1; return [COUNTED.find(([, , r]) => r === size)![0], t.duration / size] }
+  return [t.rest === 'ends' ? 'rest' : 'dispelled', 1]
+}
+/** How long an effect lasts: a number of rounds, minutes, hours, days, months or years, or until something ends it */
 export function LastsField({ t, set }: { t: Lasts; set: (t: Lasts) => void }) {
-  const time = t.untilTurn ? 'turn' : String(t.duration ?? '')
-  const known = TIMES.some(([v]) => v === time)
-  return <>
-    <Field label="Lasts"><select value={known ? time : 'rounds'} onChange={(e) => { const v = e.target.value; set({ untilTurn: v === 'turn' || undefined, duration: v === 'turn' || v === '' ? undefined : v === 'rounds' ? t.duration ?? 1 : +v, rest: v === '' ? 'ends' : undefined }) }}>
-      {TIMES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}<option value="rounds">A number of rounds</option></select></Field>
-    {!known && <Field label="Rounds"><input type="number" min={1} value={t.duration ?? 1} onChange={(e) => set({ ...t, duration: Math.max(1, +e.target.value || 1) })} /></Field>}
-  </>
+  const [unit, n] = unitOf(t), counted = COUNTED.some(([u]) => u === unit)
+  const put = (u: string, k: number) => {
+    const c = COUNTED.find(([x]) => x === u)
+    set(c ? (c[2] ? { duration: k * c[2] } : { lasts: { n: k, per: u as 'day' } }) : u === 'turn' ? { untilTurn: true } : u === 'rest' ? { rest: 'ends' } : { lasts: { per: u as 'dispelled' } })
+  }
+  return <Field label="Lasts"><div className="brew-row">
+    {counted && <input type="number" aria-label="How many" min={1} value={n} style={{ width: '5rem' }} onChange={(e) => put(unit, Math.max(1, Math.floor(+e.target.value || 1)))} />}
+    <select aria-label="Lasts" value={unit} onChange={(e) => put(e.target.value, counted ? n : 1)}>
+      {COUNTED.map(([v, w]) => <option key={v} value={v}>{w}</option>)}
+      {ENDLESS.map(([v, w]) => <option key={v} value={v}>{w}</option>)}</select></div></Field>
 }
 
 function OwnEffect({ o, set, reg, name }: { o: NonNullable<ActionParts['own']>; set: (o: NonNullable<ActionParts['own']>) => void; reg: Registry; name: string }) {
   return <>
     <div className="brew-row">
       <Field label="Called"><input value={o.name ?? ''} placeholder={name} onChange={(e) => set({ ...o, name: e.target.value || undefined })} /></Field>
-      <LastsField t={o} set={(t) => set({ ...o, ...t })} />
+      <LastsField t={o} set={(t) => set({ ...o, duration: t.duration, untilTurn: t.untilTurn, rest: t.rest, lasts: t.lasts })} />
     </div>
     <small className="muted">While it's on</small>
     <ModTable mods={o.gives.mods} onChange={(mods) => set({ ...o, gives: { ...o.gives, mods } })} reg={reg} />

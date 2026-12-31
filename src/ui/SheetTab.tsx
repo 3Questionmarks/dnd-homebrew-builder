@@ -23,7 +23,7 @@ import { Portrait } from './Portrait'
 import { RichEditor } from './RichEditor'
 import { clampExh } from '../engine/exhaustion'
 import { dayTags } from '../engine/daily'
-import { endNotices } from '../engine/timed'
+import { endNotices, roundsPerDay } from '../engine/timed'
 import { gameTimeText, Timeline } from './Timeline'
 import { Section, useAccess } from './access'
 import { campaignOf, type Campaign } from '../online/campaigns'
@@ -661,10 +661,10 @@ function PopBox({ className, label, count, onEdit, children }: { className: stri
 export const roundsText = (n: number, units = 2) => {
   const parts: string[] = []
   let left = n
-  for (const [size, name] of [[600, 'hr'], [10, 'min'], [1, 'rd']] as const) {
+  for (const [size, name] of [[roundsPerDay(), 'day'], [600, 'hr'], [10, 'min'], [1, 'rd']] as const) {
     if (parts.length >= units) break
     const k = Math.floor(left / size)
-    if (k > 0 || (size === 1 && !parts.length)) { parts.push(`${k} ${name}`); left -= k * size }
+    if (k > 0 || (size === 1 && !parts.length)) { parts.push(`${k} ${name}${name === 'day' && k !== 1 ? 's' : ''}`); left -= k * size }
     else if (parts.length) parts.push('') // keep the units next to each other: 1 hr 4 rd shows as "1 hr"
   }
   return parts.filter(Boolean).join(' ')

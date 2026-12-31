@@ -1,7 +1,7 @@
 // The homebrew editor's actions: what using a feature does (its kind of action, uses, a roll, an attack, an effect it
 // switches on, what it does to others), and the features a feat has besides its own, each as an action. Anything the
 // form doesn't know is kept.
-import type { AttackDef, Effect, Feature, ReactionOn, TargetUse } from '../types'
+import type { AttackDef, Effect, Feature, Lasting, ReactionOn, TargetUse } from '../types'
 import { REACTION_ONS } from '../triggers'
 import { givesOf, partsOf, type Gives } from './mods'
 
@@ -37,7 +37,7 @@ export interface ActionParts {
   /** offered in the attack menu instead: before rolling, after a hit or after a miss, adding dice to the damage or the attack roll */
   rider?: { when: 'before' | 'hit' | 'miss'; add?: string; type?: string; to?: 'damage' | 'attack'; oncePerTurn?: boolean; weapons?: string[]; at?: number }
   /** its own effect, which using it switches on: how long it lasts, and its modifiers */
-  own?: { name?: string; duration?: number; rest?: 'ends' | 'outlasts'; untilTurn?: boolean; gives: Gives; kept: Record<string, unknown> }
+  own?: { name?: string; duration?: number; rest?: 'ends' | 'outlasts'; untilTurn?: boolean; lasts?: Lasting; gives: Gives; kept: Record<string, unknown> }
 }
 
 /** One of a feat's other features, as an action. */
@@ -54,7 +54,7 @@ export const emptyAction = (): ActionForm => ({ ...emptyParts(), action: 'action
 
 const ATTACK_KEYS = ['magical', 'name', 'ability', 'toHit', 'proficient', 'damage', 'damageType', 'damageOnly', 'addAbilityToDamage', 'range', 'notes', 'natural', 'kind', 'save', 'onHit', 'onMiss', 'onFail', 'onSave', 'conditions', 'longRange', 'area', 'martialArts']
 const RIDER_KEYS = ['name', 'when', 'add', 'type', 'to', 'resource', 'oncePerTurn', 'weapons', 'takes']
-const OWN_KEYS = ['name', 'duration', 'rest', 'untilTurn', 'effects']
+const OWN_KEYS = ['name', 'duration', 'rest', 'untilTurn', 'lasts', 'effects']
 const SAVE_NOTE = /^DC \{8 \+ prof \+ (\w+)\} (\w+) saving throw(?:, (.*))?$/
 const TARGET_KEYS = ['label', 'applies', 'effect', 'condition', 'proficient', 'heal', 'temp', 'targets', 'self', 'concentration', 'rounds', 'die']
 const USE_KEYS = ['roll', 'heal', 'resource', 'label']
@@ -81,8 +81,8 @@ export function readParts(ft: Feature): { parts: ActionParts; effects: Effect[];
   } else if (u !== undefined) kept.use = u
   if (ft.tempHp !== undefined) p.tempHp = String(ft.tempHp)
   if (ft.effect && typeof ft.effect === 'object' && only(ft.effect, OWN_KEYS)) {
-    const { effects: fx, name: n, duration, rest, untilTurn } = ft.effect
-    p.own = { ...(n ? { name: n } : {}), ...(duration !== undefined ? { duration } : {}), ...(rest ? { rest } : {}), ...(untilTurn ? { untilTurn } : {}), gives: givesOf(fx ?? [], []), kept: {} }
+    const { effects: fx, name: n, duration, rest, untilTurn, lasts } = ft.effect
+    p.own = { ...(n ? { name: n } : {}), ...(duration !== undefined ? { duration } : {}), ...(lasts ? { lasts } : {}), ...(rest ? { rest } : {}), ...(untilTurn ? { untilTurn } : {}), gives: givesOf(fx ?? [], []), kept: {} }
   } else if (ft.effect !== undefined) kept.effect = ft.effect
   if (typeof ft.applies === 'string' && !p.own) p.applies = ft.applies
   else if (typeof ft.applies === 'string' && !ft.applies.startsWith('own_')) kept.applies = ft.applies
@@ -127,7 +127,7 @@ export function writeParts(p: ActionParts, name: string, others: Effect[], kept:
   if (p.tempHp?.trim()) fields.tempHp = num(p.tempHp)
   if (p.own) {
     const fx = partsOf(p.own.gives).effects
-    fields.effect = { ...(p.own.name?.trim() ? { name: p.own.name.trim() } : {}), ...(p.own.duration ? { duration: p.own.duration } : {}), ...(p.own.rest ? { rest: p.own.rest } : {}), ...(p.own.untilTurn ? { untilTurn: true } : {}), ...(fx.length ? { effects: fx } : {}) }
+    fields.effect = { ...(p.own.name?.trim() ? { name: p.own.name.trim() } : {}), ...(p.own.duration ? { duration: p.own.duration } : p.own.lasts ? { lasts: p.own.lasts } : {}), ...(p.own.rest ? { rest: p.own.rest } : {}), ...(p.own.untilTurn ? { untilTurn: true } : {}), ...(fx.length ? { effects: fx } : {}) }
   } else if (kept.effect !== undefined) fields.effect = kept.effect
   if (p.applies && !p.own) fields.applies = p.applies
   else if (kept.applies !== undefined) fields.applies = kept.applies

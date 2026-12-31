@@ -1,14 +1,24 @@
 // Durations on hand-set modifiers and set values. They all follow the clock: a new turn is 1 round, a Short Rest
 // 1 hour, a Long Rest 8 hours. When a duration runs out the modifier or set value goes.
 import { dayOf } from './calendar'
-import type { Character } from './types'
+import type { Character, Lasting } from './types'
 
 export type DurUnit = 'round' | 'minute' | 'hour' | 'day'
 export interface Dur { n: number; unit: DurUnit; /** what's left: rounds for round/minute/hour, days (part days too) for day */ left: number }
 
-let dayHours = 24
+let dayHours = 24, year = { days: 365, months: 12 }
 /** Hours in a day, by the rules in use (as setCurrencies does for coins). */
 export const setDayHours = (n: number) => { dayHours = n }
+/** Rounds in a day of the calendar in use. */
+export const roundsPerDay = () => dayHours * ROUNDS.hour
+/** Days in the year, and its months, by the rules in use. */
+export const setYear = (days: number, months: number) => { year = { days, months: Math.max(1, months) } }
+/** An effect's days, months or years in rounds, by the calendar in use. */
+export function lastingRounds(l?: Lasting): number | undefined {
+  if (!l || !('n' in l) || !(l.n > 0)) return undefined
+  const days = l.per === 'day' ? 1 : l.per === 'year' ? year.days : year.days / year.months
+  return Math.round(l.n * days * dayHours * ROUNDS.hour)
+}
 
 const /** adding up parts of a day isn't exact */ NEARLY = 1e-6
 export const ROUNDS: Record<Exclude<DurUnit, 'day'>, number> = { round: 1, minute: 10, hour: 600 }

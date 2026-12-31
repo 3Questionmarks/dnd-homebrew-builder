@@ -646,6 +646,7 @@ An effect of your own (the Homebrew page's Effect form) is a file with `kind: ru
 
 Effects (rules.yaml `effects:`) can also have:
 - `group: Features` — the section of the Conditions editor's menu it's listed in (`General`, `Features`, `Spells` or `Automatic`), when what gives it isn't in the content to tell.
+- `lasts: { n: 3, per: day }` — how long, in days, months or years of the calendar in use (it outlasts rests); `lasts: { per: dispelled }` or `{ per: permanent }` for one with no end of its own. `duration: 10` is in rounds.
 - `conditions: [invisible]` — conditions you have while it's on (Hidden → Invisible)
 - `pick: skill` — it's about one skill or tool, chosen when it goes on. Write `{pick}` for it in keys
   (`advantage: ["{pick}"]`) and `{pickName}` in texts.

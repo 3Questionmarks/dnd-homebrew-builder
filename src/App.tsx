@@ -20,8 +20,8 @@ import { HomebrewTab } from './ui/HomebrewTab'
 import { DiceLog, QuickDice } from './ui/DiceLog'
 import { SettingsTab, settingsPart } from './ui/SettingsTab'
 import { StandardPage } from './ui/StandardPage'
-import { dayOf, hoursIn } from './engine/calendar'
-import { setDayHours } from './engine/timed'
+import { dayOf, hoursIn, yearDays } from './engine/calendar'
+import { setDayHours, setYear } from './engine/timed'
 import { fitRules } from './engine/clock'
 import { seedStandard, settingsOf, standardSettings, viewFor } from './engine/settings'
 import { hasStandard, useStandard } from './engine/standard'
@@ -140,6 +140,7 @@ export default function App() {
   setRng(look.rng)
   setCurrencies(look.currencyDefs, look.currencyLook)
   setDayHours(hoursIn(look.calendar))
+  setYear(yearDays(look.calendar), look.calendar.months.length)
   applyDamageColors(look.damageColors)
   applyTheme(look.themeColors)
   applyUiColours(look.uiColors, look.themeColors, look.plainIcons)

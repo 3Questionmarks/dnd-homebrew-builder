@@ -49,6 +49,7 @@
 ## Effects of your own
 
 - The Homebrew page makes effects: name, icon (any of the app's own icons), the text shown when it's hovered, how long it lasts, whether it stacks, conditions it gives, effects it ends when it comes on, and modifiers while it's on. Actions can then put it on you or on others like any of the app's effects.
+- How long an effect lasts is a number and a unit: rounds, minutes, hours, days, months or years; or until your next turn, until a Long Rest, until dispelled or triggered, or permanent. Days, months and years are the calendar's in use when it goes on (a month is the year's days shared out over its months), and they outlast rests. Until dispelled and permanent work the same: it stays until it's taken off.
 - An effect is stored as a `kind: rules` file with that one effect in `effects:`, so a campaign takes it without a change to the database. Its key is `rules:effect-<id>`, which is how something needs it. An effect with the id of one of the app's takes its place.
 
 ## Reactions offered when something happens
