@@ -61,3 +61,34 @@ describe('what lowers damage', () => {
     expect(['piercing', 'fire', 'slashing', undefined].map((t) => defencesOf(c, t))).toEqual([['resist'], ['resist'], [], []])
   })
 })
+
+describe('magical and non-magical damage', () => {
+  const comp = (keys: string[]) => ({ defenses: keys.map((key) => ({ key, sources: ['x'], manual: false, suppressed: false })) })
+  it('a resistance to all non-magical damage', () => {
+    const c = comp(['resist.all.nonmagical'])
+    expect(defencesOf(c, 'slashing')).toEqual(['resist'])
+    expect(defencesOf(c, 'fire', true)).toEqual([])
+    expect(defencesOf(c)).toEqual([])
+  })
+  it('one type, only when magical, and all damage', () => {
+    expect(defencesOf(comp(['immune.fire.magical']), 'fire', true)).toEqual(['immune'])
+    expect(defencesOf(comp(['immune.fire.magical']), 'fire')).toEqual([])
+    expect(defencesOf(comp(['resist.all']), 'psychic', true)).toEqual(['resist'])
+  })
+  it('halves the non-magical part only', () => {
+    const c = comp(['resist.all.nonmagical'])
+    const r = damageTaken([{ amount: 10, type: 'slashing' }, { amount: 10, type: 'fire', magical: true }], { from: 'attack' }, [], (t, m) => defencesOf(c, t, m))
+    expect(r.parts).toEqual([5, 10])
+  })
+  it('less damage taken can be only for one or the other', () => {
+    const l = { name: 'Ward', source: 'x', reduce: '3', magic: 'magical' } as LessDamage
+    expect(reductionFits(l, { from: 'attack' }, [{ amount: 5, type: 'fire' }])).toBe(false)
+    expect(reductionFits(l, { from: 'attack' }, [{ amount: 5, type: 'fire', magical: true }])).toBe(true)
+  })
+  it('the editor writes a non-magical resistance', async () => {
+    const { partsOf, givesOf } = await import('../src/engine/brew/mods')
+    const g = givesOf([{ defense: ['resist.all.nonmagical'] }] as never, [])
+    expect(g.mods[0].sub).toBe('all.nonmagical')
+    expect(partsOf(g).effects).toEqual([{ defense: ['resist.all.nonmagical'] }])
+  })
+})

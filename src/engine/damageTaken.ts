@@ -4,7 +4,7 @@ import type { Computed } from './compute'
  * Damage taken by type. The order is the rules' own: adjustments first (half from the save, features that halve
  * or reduce), then Resistance, then Vulnerability; Immunity takes that type away altogether.
  */
-export interface DamagePart { amount: number; /** none: untyped, which no defence applies to */ type?: string; /** defences that don't count this time */ ignore?: Defence[] }
+export interface DamagePart { amount: number; /** none: untyped, which no defence applies to */ type?: string; /** defences that don't count this time */ ignore?: Defence[]; /** it comes from magic: a spell, a magic weapon */ magical?: boolean }
 export type Defence = 'resist' | 'immune' | 'vulnerable'
 export interface DamageFrom { from: 'attack' | 'save' | 'other'; /** the save's ability */ save?: string; /** you succeeded */ saved?: boolean; /** a success takes half, rather than none */ half?: boolean }
 export type LessDamage = Computed['lessDamage'][number]
@@ -12,15 +12,22 @@ export type LessDamage = Computed['lessDamage'][number]
 export interface Reduction { by: LessDamage; amount?: number }
 
 const DEFENCES: Defence[] = ['immune', 'resist', 'vulnerable']
-export const defencesOf = (comp: Pick<Computed, 'defenses'>, type?: string): Defence[] =>
-  type ? DEFENCES.filter((k) => comp.defenses.some((d) => !d.suppressed && d.key === `${k}.${type}`)) : []
+/** The defences against damage of this type: ones to it, or to all damage, and to magical or non-magical damage where it's that. */
+export const defencesOf = (comp: Pick<Computed, 'defenses'>, type?: string, magical = false): Defence[] => {
+  if (!type) return []
+  const keys = (k: Defence) => [type, 'all'].flatMap((t) => [`${k}.${t}`, `${k}.${t}.${magical ? 'magical' : 'nonmagical'}`])
+  return DEFENCES.filter((k) => comp.defenses.some((d) => !d.suppressed && keys(k).includes(d.key)))
+}
+/** A defence's key in parts: its kind, its damage type ('all' for any), and whether only magical or non-magical damage. */
+export const defenceParts = (key: string) => { const [kind, type, magic] = key.split('.'); return { kind, type, magic: magic as 'magical' | 'nonmagical' | undefined } }
+const magicFits = (l: LessDamage, p: DamagePart) => !l.magic || (l.magic === 'magical') === !!p.magical
 
 /** Whether a reduction could apply to this damage. */
 export function reductionFits(l: LessDamage, src: DamageFrom, parts: DamagePart[]) {
   if (l.from && l.from !== src.from) return false
   if (l.save && !(src.from === 'save' && src.save && l.save.includes(src.save))) return false
   if (l.evasion && !(src.from === 'save' && src.half)) return false
-  return !l.types || parts.some((p) => p.type && l.types!.includes(p.type))
+  return (!l.types && !l.magic) || parts.some((p) => (!l.types || (!!p.type && l.types.includes(p.type))) && magicFits(l, p))
 }
 
 /** Half of the total, rounded down once: with several odd amounts, the first ones keep the spare points. */
@@ -32,11 +39,11 @@ function halve(ns: number[], on: boolean[]) {
 }
 
 /** What each part comes to, and the total. */
-export function damageTaken(parts: DamagePart[], src: DamageFrom, reductions: Reduction[], defences: (type?: string) => Defence[], other = 0): { parts: number[]; total: number } {
+export function damageTaken(parts: DamagePart[], src: DamageFrom, reductions: Reduction[], defences: (type?: string, magical?: boolean) => Defence[], other = 0): { parts: number[]; total: number } {
   const used = reductions.filter((r) => reductionFits(r.by, src, parts))
   const all = parts.map(() => true)
-  const hits = (r: Reduction) => parts.map((p) => !r.by.types || (!!p.type && r.by.types.includes(p.type)))
-  const defs = parts.map((p) => defences(p.type).filter((d) => !p.ignore?.includes(d)))
+  const hits = (r: Reduction) => parts.map((p) => (!r.by.types || (!!p.type && r.by.types.includes(p.type))) && magicFits(r.by, p))
+  const defs = parts.map((p) => defences(p.type, p.magical).filter((d) => !p.ignore?.includes(d)))
   let ns = parts.map((p) => Math.max(0, Math.floor(p.amount) || 0))
 
   if (src.from === 'save') {

@@ -91,7 +91,7 @@ const HINTS: Partial<Record<ModType, string>> = {
   saveAdv: 'Against charm, poison…', saveDis: 'Against charm, poison…', d20Is: 'Reliable Talent: a d20 below 10 counts as 10', rollHelp: 'A reroll, or a die to add',
   attack: 'A weapon or a natural attack', rider: 'Extra damage or an effect when an attack hits', hitDice: 'Every hit deals this much more', unarmed: "Unarmed Strikes' damage die",
   proficiency: 'Skills, saves, tools, weapons, armor, languages', expertise: 'Double Proficiency Bonus',
-  resist: 'Half damage of a type', immune: 'No damage of a type', vulnerable: 'Double damage of a type', conditionImmune: "Can't be Frightened, Poisoned…", lessDamage: 'Heavy Armor Master: take 3 less',
+  resist: 'Half damage of a type, or all non-magical damage', immune: 'No damage of a type', vulnerable: 'Double damage of a type', conditionImmune: "Can't be Frightened, Poisoned…", lessDamage: 'Heavy Armor Master: take 3 less',
   extraAction: 'Action Surge, a Bonus Action…', noActions: 'No Reactions, no Bonus Actions…', eachTurn: 'Something at the start of each turn', regains: 'Regeneration',
   keepsSpeed: 'Difficult terrain, armor…', keeps: 'Attacking without ending Hidden…', flag: 'Something that is simply always true',
   chooseScore: 'Raise ability scores', chooseSkill: 'Proficiency in skills of their choice', chooseLanguage: 'Languages of their choice', chooseFeat: 'A feat of their choice',
@@ -151,7 +151,10 @@ function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
     case 'prof': return profGroups(reg)
     case 'expert': return profGroups(reg).filter(([g]) => g === 'Skills' || g === 'Tools')
     case 'half': return [['Every check', [['*checks', 'Every ability check without proficiency (Jack of All Trades)']]], ...profGroups(reg).filter(([g]) => g === 'Skills' || g === 'Tools' || g === 'Saving throws')]
-    case 'damage': return [['Damage', DAMAGE_TYPES.map((t): Opt => [t, up(t)])]]
+    case 'damage': {
+      const of = (suffix: string, word: string): Opt[] => ['all', ...DAMAGE_TYPES].map((t): Opt => [`${t}${suffix}`, `${t === 'all' ? 'All damage' : up(t)}${word}`])
+      return [['Damage', of('', '')], ['Only non-magical damage', of('.nonmagical', ' (non-magical)')], ['Only magical damage', of('.magical', ' (magical)')]]
+    }
     case 'rule': return [['Rules', Object.keys(reg.rules.formulas ?? {}).map((k): Opt => [k, up(k.replace(/([A-Z])/g, ' $1').toLowerCase())])]]
     case 'flag': return [['On', [['deathSaveAgain', 'A failed Death Saving Throw is rolled again'], ['doubleHitDice', 'Hit Point Dice heal twice as much'], ['maxHitDice', 'Hit Point Dice heal as much as they can'], ['wards', 'Drops to 1 Hit Point instead of 0, once'], ['noSpells', "Can't cast spells"], ['somaticHandsFull', 'Somatic components with hands full'], ['halfOnChecks', 'Half proficiency on ability checks without it']]]]
     case 'tempOn': return [['Given', [['dawn', 'Each dawn'], ['short', 'As a Short Rest ends'], ['long', 'As a Long Rest ends'], ['turn', 'At the start of each turn'], ['start', 'As it starts']]]]
@@ -468,7 +471,7 @@ function fieldsOf(t: ModType, reg: Registry): [string, string, Kind][] {
     case 'rider': return [['name', 'Called', 'text'], ['when', 'Decided', [['before', 'Before the roll'], ['hit', 'On a hit'], ['miss', 'On a miss']]], ['add', 'Adds', 'dice'], ['to', 'To', [['damage', 'Damage'], ['attack', 'The attack roll']]],
       ['oncePerTurn', 'Once per turn', 'bool'], ['weapons', 'Only with weapons that are', { list: [['finesse', 'Finesse'], ['ranged', 'Ranged'], ['light', 'Light'], ['heavy', 'Heavy'], ['thrown', 'Thrown'], ['versatile', 'Versatile'], ['reach', 'Reach'], ['two-handed', 'Two-Handed']] }],
       ['ability', 'Uses the modifier of', [['', '—'], ...ab]], ['resource', 'Spends a use of', 'text'], ['note', 'Note', 'text']]
-    case 'lessDamage': return [['name', 'Called', 'text'], ['from', 'From', [['', 'Anything'], ['attack', 'An attack'], ['save', 'A save']]], ['save', 'Only these saves', { list: ab }], ['types', 'Only these damage types', { list: dmg }],
+    case 'lessDamage': return [['name', 'Called', 'text'], ['from', 'From', [['', 'Anything'], ['attack', 'An attack'], ['save', 'A save']]], ['save', 'Only these saves', { list: ab }], ['types', 'Only these damage types', { list: dmg }], ['magic', 'Only', [['', 'Any damage'], ['nonmagical', 'Non-magical damage'], ['magical', 'Magical damage']]],
       ['evasion', 'Evasion: none on a success, half on a failure', 'bool'], ['halve', 'Halves it', 'bool'], ['reduce', 'Reduces it by', 'dice'], ['reaction', 'Takes your Reaction', 'bool'], ['resource', 'Spends a use of', 'text'], ['note', 'Note', 'text']]
     case 'rollHelp': return [['name', 'Called', 'text'], ['on', 'On', { list: rolls }], ['failed', 'Only once the roll has failed', 'bool'], ['add', 'Adds', 'dice'], ['reroll', 'Rerolls the d20', 'bool'],
       ['d20', 'Turns the d20 into', 'num'], ['only', 'Only a d20 that came up as', 'num'], ['ability', 'A skill check with this ability instead', [['', '—'], ...ab]], ['resource', 'Spends a use of', 'text'], ['keepIfFailed', "The use isn't spent if it still fails", 'bool'], ['power', "Spends this power of the item's", 'text']]

@@ -54,6 +54,8 @@ export interface RollMods { /** what the d20 counts as, whatever it shows */ is?
 
 export interface ComputedAttack {
   name: string
+  /** its damage comes from magic: a spell, a magic weapon */
+  magical?: boolean
   /** conditions a hit (or a failed save, with `save`) gives: glossary ids */
   conditions?: string[]
   save?: boolean
@@ -1242,6 +1244,7 @@ export function compute(char0: Character, reg: Registry): Computed {
       altDamage: it.versatile ? typedDmg(it, fmtDmg(it.versatile, dmgB + dmgExtra)) : undefined,
       damageType: [it.damageType, ...(it.extraDamage ?? []).filter((x) => x.dice && x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + '), range: it.range, notes: props.join(', ') || undefined,
       // the attack type, as D&D Beyond shows it
+      ...(it.rarity || it.bonus || it.tags?.includes('magic') ? { magical: true } : {}),
       source: it.ranged ? 'Ranged Weapon' : 'Melee Weapon', itemUid: uid, crit: it.crit, ammo: it.ammo, makesAmmo: it.makesAmmo, sideArm: notHeld.has(uid) || undefined, sheathed: gear?.sheathed.includes(uid) || undefined, ability, proficient, properties: (it.properties ?? []).map((x) => x.toLowerCase()), hits: hits.length ? hits : undefined, dis: grudges.some((x) => x.e?.uid !== uid) ? grudges.filter((x) => x.e?.uid !== uid).map((x) => `Cursed: ${x.it.name}`) : undefined,
     })
     if (!proficient && !warnings.includes(`Not proficient with ${it.name}`)) warnings.push(`Not proficient with ${it.name}`)
@@ -1279,7 +1282,7 @@ export function compute(char0: Character, reg: Registry): Computed {
       name: a.name, ...(sort ? { damageKeys: [`damage.${sort}`] } : {}), ...(sort || a.proficient !== false ? { keys: [...(sort ? [`attack.${sort}`] : []), ...(a.proficient !== false ? ['attack.proficient'] : [])] } : {}), toHit: saving ? null : (o.toHit ?? toHit), damage: o.damage ?? typedDmg(asWeapon, main),
       damageType: [mainType, ...more.filter((x) => x.type).map((x) => `${x.dice} ${x.type}`)].filter(Boolean).join(' + ') || undefined, range: o.range ?? (a.longRange && a.range ? `${a.range.replace(/\s*(ft\.?|feet)$/i, '')}/${a.longRange}` : a.range), notes: o.notes ?? (told || undefined),
       source: source === a.name ? ((o.range ?? a.range) && !/reach/i.test(o.range ?? a.range ?? '') ? 'Ranged Attack' : 'Melee Attack') : source,
-      ...(a.conditions?.length ? { conditions: a.conditions.map((c) => (reg.glossary[`condition:${c}`] ? `condition:${c}` : c)) } : {}), ...(a.save ? { save: true } : {}),
+      ...(a.conditions?.length ? { conditions: a.conditions.map((c) => (reg.glossary[`condition:${c}`] ? `condition:${c}` : c)) } : {}), ...(a.save ? { save: true } : {}), ...(a.kind === 'spell' || a.magical ? { magical: true } : {}),
       feature: key ? featureByKey.get(key) : undefined, ability: a.ability ?? 'str', proficient: a.proficient !== false, overridden,
       hitParts: saving ? [] : o.toHit != null ? [byHand(o.toHit)] : addsUp(hitParts, toHit),
       damageParts: o.damage ? [{ ...byHand(0), dice: o.damage, type: o.damageType ?? a.damageType }] : a.damage ? [{ amount: 0, dice: interp(a.damage, at), type: o.damageType ?? a.damageType, label: a.name }, ...addsUp(dmgParts, dmgB), ...more.map((x) => ({ amount: 0, dice: x.dice, type: x.type || mainType, label: x.from }))] : [],

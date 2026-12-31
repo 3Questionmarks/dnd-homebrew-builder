@@ -55,7 +55,7 @@ function AskDialog({ campaign: c, roller, onClose }: { campaign: Campaign; rolle
   const skills = all.filter((x) => x.key.startsWith('skill.')), tools = all.filter((x) => x.key.startsWith('tool.'))
   const [kind, setKind] = useState<RollAsk['kind']>('save'), [keys, setKeys] = useState<string[]>([]), [to, setTo] = useState(c.members.map((m) => m.character))
   const [dc, setDc] = useState(''), [showDc, setShowDc] = useState(false), [mode, setMode] = useState<RollAsk['mode']>('normal'), [note, setNote] = useState('')
-  const [rows, setRows] = useState<{ id: number; amount: string; type: string }[]>([]), [half, setHalf] = useState(true), [id] = useState(() => crypto.randomUUID()), t = useTask()
+  const [rows, setRows] = useState<{ id: number; amount: string; type: string; magical?: boolean }[]>([]), [half, setHalf] = useState(true), [id] = useState(() => crypto.randomUUID()), t = useTask()
   const conds = Object.values(reg.glossary).filter((g) => g.category === 'condition' && !g.switchedOff && g.id !== 'condition:exhaustion').map((g) => ({ id: g.id.replace(/^condition:/, ''), name: g.name })).sort((a, b) => a.name.localeCompare(b.name))
   const [fail, setFail] = useState<string[]>([])
   const nameOf = (key: string) => {
@@ -76,7 +76,7 @@ function AskDialog({ campaign: c, roller, onClose }: { campaign: Campaign; rolle
     const damage = amounts.map((x, i) => {
       const amount = typeof x === 'number' ? x : Math.max(0, Math.floor(x.total))
       if (typeof x !== 'number') { roller.push(x); setRow(due[i].id, { amount: String(amount) }) } // trying again doesn't roll again
-      return { amount, ...(due[i].type ? { type: due[i].type } : {}) }
+      return { amount, ...(due[i].type ? { type: due[i].type } : {}), ...(due[i].magical ? { magical: true } : {}) }
     })
     await askRoll(c.id, id, { kind, what: keys.map((key) => ({ key, name: nameOf(key) })), note: note.trim(), mode, dc: n, show_dc: showDc, damage: damage.length ? damage : null, half: kind === 'save' && half,
       conditions: n && fail.length ? conds.filter((x) => fail.includes(x.id)) : null }, to)
@@ -99,6 +99,7 @@ function AskDialog({ campaign: c, roller, onClose }: { campaign: Campaign; rolle
         <div className="cast-line"><span>Damage if they fail</span><div className="dmg-rows">
           {rows.map((r) => <div key={r.id} className="dmg-row ask-dmg"><input autoFocus value={r.amount} placeholder="28 or 8d6" aria-label="Damage" onChange={(e) => setRow(r.id, { amount: e.target.value })} />
             <select value={r.type} aria-label="Damage type" className={r.type ? `dmg-${r.type}` : ''} onChange={(e) => setRow(r.id, { type: e.target.value })}><option value="">No type</option>{DAMAGE_TYPES.map((x) => <option key={x} value={x}>{x[0].toUpperCase() + x.slice(1)}</option>)}</select>
+            <button type="button" className={`chip dmg-magic ${r.magical ? 'on' : ''}`} aria-pressed={!!r.magical} title="It comes from magic: a spell, a magic weapon" onClick={() => setRow(r.id, { magical: !r.magical })}>Magical</button>
             <button type="button" className="linkish" aria-label="Remove" onClick={() => setRows((l) => l.filter((x) => x.id !== r.id))}>✕</button></div>)}
           <button type="button" className="dmg-add" disabled={!n || rows.length >= 10} title={n ? undefined : 'Set a DC first'} onClick={() => setRows((l) => [...l, { id: (l.at(-1)?.id ?? 0) + 1, amount: '', type: '' }])}>+ Add {rows.length ? 'a type' : 'damage'}</button></div></div>
         {kind === 'save' && rows.length > 0 && <div className="cast-line"><span>On a success</span><div className="cast-kinds">{([[true, 'Half damage'], [false, 'No damage']] as const).map(([h, name]) => <button type="button" key={name} className={`role-chip ${half === h ? 'on' : ''}`} aria-pressed={half === h} onClick={() => setHalf(h)}>{name}</button>)}</div></div>}

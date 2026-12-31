@@ -693,7 +693,11 @@ function DefenseEditor({ char, update, comp, reg }: TabProps) {
   return (
     <section className="sd-custom">
       {DEFENSE_KINDS.map(([kind, title]) => {
-        const types = kind === 'conditionImmune' ? conditions.map((g) => ({ id: g.id, name: g.name })) : DAMAGE_TYPES.map((t) => ({ id: t, name: t[0].toUpperCase() + t.slice(1) }))
+        const cap = (t: string) => (t === 'all' ? 'All damage' : t[0].toUpperCase() + t.slice(1))
+        const base = kind === 'conditionImmune' ? conditions.map((g) => ({ id: g.id, name: g.name })) : ['all', ...DAMAGE_TYPES].map((t) => ({ id: t, name: cap(t) }))
+        // ones only to magical or non-magical damage, as features give them
+        const limited = kind === 'conditionImmune' ? [] : comp.defenses.filter((d) => d.key.startsWith(`${kind}.`) && d.key.split('.').length === 3).map((d) => { const [, t, m] = d.key.split('.'); return { id: `${t}.${m}`, name: `${cap(t)} (${m === 'magical' ? 'magical' : 'non-magical'})` } })
+        const types = [...base, ...limited]
         return (
           <div key={kind} className="sd-field">
             <h4>{title}</h4>

@@ -109,14 +109,14 @@ export interface Effect {
    * evasion: a success on a save for half takes none, a failure half (on without asking); halve: half the damage;
    * reduce: dice or a number off it, may hold {formula}. reaction / resource: what using it spends.
    */
-  lessDamage?: { name?: string; from?: 'attack' | 'save'; save?: string[]; types?: string[]; evasion?: boolean; halve?: boolean; reduce?: string; reaction?: boolean; resource?: string; note?: string }
+  lessDamage?: { name?: string; from?: 'attack' | 'save'; save?: string[]; types?: string[]; /** only magical damage, or only damage that isn't */ magic?: 'magical' | 'nonmagical'; evasion?: boolean; halve?: boolean; reduce?: string; reaction?: boolean; resource?: string; note?: string }
   /**
    * Something that can change a D20 Test of yours, offered where the roll is made (Tactical Mind). on: the rolls it works on, as for `advantage`.
    * ability: make a skill check with this ability instead, chosen before the roll. After it: reroll the d20 and/or add dice or a number, may hold {formula}.
    * failed: only once the roll has failed; resource: what using it spends, and keepIfFailed: not if the roll still fails.
    */
   rollHelp?: { name?: string; on: string[]; ability?: string; reroll?: boolean; /** turn the d20 into this. only: just one that came up as that */ d20?: number; only?: number; /** the power of the item's that this spends */ power?: string; add?: string; failed?: boolean; resource?: string; keepIfFailed?: boolean }
-  /** Defenses: resist.<damage>, immune.<damage>, vulnerable.<damage>, conditionImmune.<condition> */
+  /** Defenses: resist.<damage>, immune.<damage>, vulnerable.<damage>, conditionImmune.<condition>. <damage> can be `all`; `.magical` or `.nonmagical` after it limits it to that damage. */
   defense?: string[]
   /**
    * Advantage / Disadvantage on your own D20 Tests, applied when you roll on the sheet. Keys:
@@ -162,6 +162,8 @@ export interface AttackDef {
   range?: string
   notes?: string
   /** weapon: a weapon's numbers; spell: the spell attack bonus and spell save DC; general: neither */
+  /** its damage counts as magical, though it isn't a spell */
+  magical?: boolean
   kind?: 'weapon' | 'spell' | 'general'
   /** a saving throw instead of an attack roll. dc: a formula; without one, the spell save DC (spell) or 8 + Proficiency Bonus + the ability's modifier */
   save?: { ability: string; dc?: Formula; half?: boolean }

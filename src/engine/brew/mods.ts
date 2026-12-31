@@ -112,7 +112,7 @@ export const VALUES = ['dawnTemp', 'deathSaveMin'] as const
 /** effects that are one object, and the keys each can have */
 export const OBJECTS: Partial<Record<ModType, string[]>> = {
   rider: ['name', 'when', 'add', 'to', 'resource', 'oncePerTurn', 'weapons', 'ability', 'note'],
-  lessDamage: ['name', 'from', 'save', 'types', 'evasion', 'halve', 'reduce', 'reaction', 'resource', 'note'],
+  lessDamage: ['name', 'from', 'save', 'types', 'magic', 'evasion', 'halve', 'reduce', 'reaction', 'resource', 'note'],
   rollHelp: ['name', 'on', 'ability', 'reroll', 'd20', 'only', 'power', 'add', 'failed', 'resource', 'keepIfFailed'],
   hitDice: ['dice', 'type', 'only'],
   extraAction: ['kind', 'note', 'attacks'],

@@ -33,8 +33,8 @@ const useOpened = () => useSyncExternalStore((f) => { subs.add(f); return () => 
 
 /** "Athletics or Acrobatics check" */
 export const askName = (k: Pick<RollAsk, 'what'>) => k.what.map((w, i) => (i < k.what.length - 1 ? w.name.replace(/ (check|save)$/, '') : w.name)).join(' or ')
-export const DamageText = ({ damage, half }: { damage: { amount: number; type?: string }[]; half?: boolean }) =>
-  <>{damage.map((d, i) => <span key={i}>{i > 0 && ' + '}{d.amount}{d.type && <> <span className={`dmg-${d.type}`}>{d.type}</span></>}</span>)}{half && ', halved'}</>
+export const DamageText = ({ damage, half }: { damage: { amount: number; type?: string; magical?: boolean }[]; half?: boolean }) =>
+  <>{damage.map((d, i) => <span key={i}>{i > 0 && ' + '}{d.amount}{d.magical && ' magical'}{d.type && <> <span className={`dmg-${d.type}`}>{d.type}</span></>}</span>)}{half && ', halved'}</>
 
 /** What a character rolls for a key: the bonus, the roll keys effects look at, and Advantage of its own. */
 export function testFor(key: string, char: Character, comp: Computed, reg: Registry, /** for a skill: another ability than its own */ ability?: string): { mod: number; parts: Part[]; keys: string[]; adv: string[] } {
