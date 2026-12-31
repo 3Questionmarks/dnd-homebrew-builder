@@ -102,6 +102,7 @@ function EntryPicker({ items, onSelect, facts, current, blocked }: {
         <button key={it.id} className={`entry-card ${current === it.id ? 'on' : ''}`} disabled={!!blocked?.(it.id)} onClick={() => onSelect(it.id)}>
           <strong>{it.name}{it.switchedOff && <OffTag by={it.replacedBy?.map((id) => items[id]?.name ?? id)} />}</strong>
           {blocked?.(it.id) && <small className="err">{blocked(it.id)}</small>}
+          {(it as { tags?: string[] }).tags?.length ? <span className="feat-tags">{(it as { tags?: string[] }).tags!.map((t) => <span key={t} className="tag subtle">{t.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}</span>)}</span> : null}
           {facts && <small className="facts">{facts(it.id).join(' · ')}</small>}
           {it.description && <span className="desc"><RichText text={it.description} /></span>}
           <SourceSuffix book={it.book} page={it.page} link={it.link} />

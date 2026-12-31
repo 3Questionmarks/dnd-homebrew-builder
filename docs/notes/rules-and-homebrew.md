@@ -48,7 +48,13 @@
 
 ## Backgrounds of your own
 
-- The background form follows the 2024 rules: the abilities it raises (+2 and +1, or +1 to each; normally three), skills, a tool (one, or a choice of a kind), an origin feat, and equipment as A (items and GP) or B (GP). Other features use the feat form's action cards.
+- The background form starts from the 2024 rules and lets homebrew go past them:
+  - Ability Scores: the usual +2 and +1 or +1 to each of the abilities picked (normally three), or its own increases and choices from the feat form's modifiers.
+  - Skills, and a tool (one, or a choice of a kind).
+  - A feat: one, a choice between several, or any Origin feat.
+  - Equipment as any number of options (A, B, C…), each items and GP. Items are found by searching the app's items; a name that isn't one is kept as written.
+  - Benefits: any modifier, spells or choice a feat can give (a resistance, languages…), kept in a feature named after the background.
+  - Tags, shown on its card on the Build page. Other features use the feat form's action cards.
 - It writes those parts as the app's own backgrounds have them, with their usual words, so the Build page treats them the same. It reads the app's backgrounds back into the same parts (the "start from a copy of" list has them). A part written another way, or equipment it can't show, is kept as it was.
 
 ## Effects of your own
