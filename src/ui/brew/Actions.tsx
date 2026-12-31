@@ -46,7 +46,7 @@ export function UseFields({ p, set, reg, name }: { p: ActionParts; set: (p: Acti
     {p.rider && <RiderFields r={p.rider} set={(rider) => set({ ...p, rider })} reg={reg} />}
     <div className="brew-row">
       <Field label="Uses"><Segments label="Uses" value={uses} options={[['none', 'Unlimited'], ['own', 'Limited'], ['other', "Another feature's"]]}
-        onChange={(v) => set({ ...p, uses: v === 'own' ? p.uses ?? { name, max: 'prof', reset: 'long rest' } : undefined, spends: v === 'other' ? p.spends ?? '' : undefined })} /></Field>
+        onChange={(v) => set({ ...p, uses: v === 'own' ? p.uses ?? { name: name || 'Uses', max: 'prof', reset: 'long rest' } : undefined, spends: v === 'other' ? p.spends ?? '' : undefined })} /></Field>
       {p.uses && <>
         <Field label="How many"><ValueBox value={p.uses.max} reg={reg} onChange={(v) => set({ ...p, uses: { ...p.uses!, max: v } })} /></Field>
         <Field label="Back on"><select value={p.uses.reset ?? ''} onChange={(e) => set({ ...p, uses: { ...p.uses!, reset: e.target.value || undefined } })}>
@@ -209,21 +209,22 @@ function TargetFields({ t, set, remove, reg, effects }: { t: TargetUse; set: (t:
 }
 
 /** A feat's other features, each an action or not. */
-export function Actions({ list, onChange, reg }: { list: ActionForm[]; onChange: (l: ActionForm[]) => void; reg: Registry }) {
+export function Actions({ list, onChange, reg, feat }: { list: ActionForm[]; onChange: (l: ActionForm[]) => void; reg: Registry; /** the feat's name, for an action with none */ feat?: string }) {
   const set = (i: number, a: ActionForm) => onChange(list.map((x, j) => (j === i ? a : x)))
   return <div className="brew-actions-list">
     {list.map((a, i) => <article key={i} className="brew-action">
       <header className="brew-row"><Field label="Name" wide><input value={a.name} placeholder="e.g. Breath of Fire" onChange={(e) => set(i, { ...a, name: e.target.value })} /></Field>
         <button type="button" className="linkish danger" aria-label="Remove" title="Remove" onClick={() => onChange(list.filter((_, j) => j !== i))}>✕</button></header>
-      <UseFields p={a} set={(p) => set(i, { ...a, ...p })} reg={reg} name={a.name || 'it'} />
+      <UseFields p={a} set={(p) => set(i, { ...a, ...p })} reg={reg} name={a.name.trim() || feat?.trim() || ''} />
       <TextBox label="What it says" value={a.description} rows={3} onChange={(description) => set(i, { ...a, description })} />
       <details className="brew-more" open={!!a.short}><summary>Shorter text for the sheet</summary>
         <TextBox label="Short text" value={a.short} rows={2} onChange={(short) => set(i, { ...a, short })} /></details>
-      <details className="brew-more" open={a.gives.mods.length + a.gives.groups.length > 0}><summary>While you have it: modifiers, spells and choices</summary>
+      {/* what an action gives all the time is the feat's own, or an effect it puts on you: kept only where it's used already */}
+      {a.gives.mods.length + a.gives.groups.length > 0 && <details className="brew-more" open><summary>While you have it: modifiers, spells and choices</summary>
         <ModTable mods={a.gives.mods} onChange={(mods) => set(i, { ...a, gives: { ...a.gives, mods } })} reg={reg} />
         <SpellGrants mods={a.gives.mods} onChange={(mods) => set(i, { ...a, gives: { ...a.gives, mods } })} reg={reg} />
         <Options groups={a.gives.groups} onChange={(groups) => set(i, { ...a, gives: { ...a.gives, groups } })} reg={reg} />
-      </details>
+      </details>}
     </article>)}
     <button type="button" onClick={() => onChange([...list, emptyAction()])}>+ Add an action</button>
   </div>

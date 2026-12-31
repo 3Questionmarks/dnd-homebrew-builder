@@ -125,7 +125,7 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, opt
         {acts(f.act) && <MainAction p={f.act} feat={f.name} set={(act) => up({ act })}
           split={(name, description) => up({ act: emptyParts(), actions: [{ ...emptyAction(), ...f.act, ...(f.act.uses?.name === f.name ? { uses: { ...f.act.uses, name } } : {}), name, description }, ...f.actions] })}
           remove={() => up({ act: emptyParts() })} reg={view.r} />}
-        <Actions list={f.actions} onChange={(actions) => up({ actions })} reg={view.r} />
+        <Actions list={f.actions} onChange={(actions) => up({ actions })} reg={view.r} feat={f.name} />
       </Section>
 
       <Section title="Source">
@@ -174,7 +174,7 @@ function MainAction({ p, feat, set, split, remove, reg }: { p: ActionParts; feat
   return <article className="brew-action" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) done() }}>
     <header className="brew-row"><Field label="Name" wide><input value={name} placeholder={feat || "The feat's name"} onChange={(e) => setName(e.target.value)} /></Field>
       <button type="button" className="linkish danger" aria-label="Remove" title="Remove" onClick={remove}>✕</button></header>
-    <UseFields p={p} set={set} reg={reg} name={feat || 'it'} />
+    <UseFields p={p} set={set} reg={reg} name={feat ?? ''} />
     <TextBox label="What it says" value={text} rows={3} placeholder="The feat's text" onChange={setText} />
   </article>
 }

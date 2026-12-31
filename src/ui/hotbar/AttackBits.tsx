@@ -1,5 +1,7 @@
 import { AttackReactions } from '../AttackReactions'
 import { GiveConditions } from '../GiveConditions'
+import { DamagePick } from '../DamagePick'
+import { withDamage } from '../damageChoice'
 import { useState } from 'react'
 import type { Roller } from '../../App'
 import type { ComputedAttack } from '../../engine/compute'
@@ -28,8 +30,8 @@ export function Hands({ a, two, onItem, onSlots, ...props }: TabProps & { a?: Co
 }
 
 /** Something with damage and no attack roll of its own, such as Sneak Attack. */
-export function DamageOnly({ a, char, update, comp, reg, roller, close }: Pick<TabProps, 'char' | 'update' | 'reg' | 'comp'> & { a: ComputedAttack; roller: Roller; close: () => void }) {
-  const [crit, setCrit] = useState(false), rule = critRuleOf(settingsOf(char, reg).options)
+export function DamageOnly({ a: a0, char, update, comp, reg, roller, close }: Pick<TabProps, 'char' | 'update' | 'reg' | 'comp'> & { a: ComputedAttack; roller: Roller; close: () => void }) {
+  const [crit, setCrit] = useState(false), rule = critRuleOf(settingsOf(char, reg).options), [pick, setPick] = useState(0), a = withDamage(a0, pick)
   const go = () => {
     const label = `${a.name} damage`
     roller.push(rollHit(comp.damageDice(a.damage, a.damageKeys ?? [], a.damageType?.split(' + ')[0]), label, crit && rule))
@@ -37,7 +39,8 @@ export function DamageOnly({ a, char, update, comp, reg, roller, close }: Pick<T
   }
   return <>
     <div className="hot-line"><span>Critical hit</span><button className={`switch ${crit ? 'on' : ''}`} aria-pressed={crit} aria-label="Critical hit" onClick={() => setCrit(!crit)}><span /></button></div>
-    {a.conditions?.length ? <div className="row"><GiveConditions {...{ a, char, comp, reg, roller }} /></div> : null}
+    <DamagePick a={a0} at={pick} set={setPick} />
+    {a.conditions?.length || a.after ? <div className="row"><GiveConditions {...{ a, char, comp, reg, roller }} /></div> : null}
     <AttackReactions className="row" {...{ a, char, comp, reg, roller }} update={update} />
     <div className="row"><button className="hot-go" autoFocus onClick={go}>Roll damage</button><button onClick={close}>Cancel</button></div>
   </>

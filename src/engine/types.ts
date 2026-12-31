@@ -179,6 +179,10 @@ export interface AttackDef {
   area?: { shape: string; size: number }
   /** uses the Martial Arts die and Strength or Dexterity, whichever is better, as a Monk's Unarmed Strike */
   martialArts?: boolean
+  /** more damage: each adds to the one before, or with `or`, starts another choice ("1d6 fire + 1d8 cold", or "2d6 acid") */
+  more?: { damage: string; damageType?: string; or?: boolean }[]
+  /** a saving throw the creature it hits makes, and what failing it does */
+  after?: { save: { ability: string; dc?: Formula }; conditions?: string[]; applies?: string; onFail?: string }
 }
 
 export interface ChoiceOption {

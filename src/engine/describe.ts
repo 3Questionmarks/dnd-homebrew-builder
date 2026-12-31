@@ -84,7 +84,7 @@ export function describeEffect(e: Effect, reg: Registry, ev?: Ev): string[] {
     const n = ev ? ev(e.resource.max) : e.resource.max
     out.push(`${e.resource.name}: ${n} use${n === 1 ? '' : 's'}${e.resource.reset ? `, recharges on ${e.resource.reset}` : ''}`)
   }
-  if (e.attack) out.push(`Attack: ${e.attack.name}${e.attack.damage ? ` (${e.attack.damage}${e.attack.damageType ? ` ${e.attack.damageType}` : ''})` : ''}`)
+  if (e.attack) out.push(`Attack${e.attack.name ? `: ${e.attack.name}` : ''}${e.attack.damage ? ` (${e.attack.damage}${e.attack.damageType ? ` ${e.attack.damageType}` : ''})` : ''}`)
   for (const [k, v] of Object.entries(e.saveWhen ?? {})) out.push(`${pretty(k)} on saves ${v.replace(/\[\/?\w+(=[^\]]*)?\]/g, '')}${when}`)
   if (e.note) out.push(e.note)
   return out

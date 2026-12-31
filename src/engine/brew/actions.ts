@@ -52,7 +52,7 @@ export interface ActionForm extends ActionParts {
 export const emptyParts = (): ActionParts => ({ takes: [], target: [] })
 export const emptyAction = (): ActionForm => ({ ...emptyParts(), action: 'action', name: '', description: '', short: '', gives: { mods: [], groups: [] }, rest: {} })
 
-const ATTACK_KEYS = ['magical', 'name', 'ability', 'toHit', 'proficient', 'damage', 'damageType', 'damageOnly', 'addAbilityToDamage', 'range', 'notes', 'natural', 'kind', 'save', 'onHit', 'onMiss', 'onFail', 'onSave', 'conditions', 'longRange', 'area', 'martialArts']
+const ATTACK_KEYS = ['magical', 'name', 'ability', 'toHit', 'proficient', 'damage', 'damageType', 'damageOnly', 'addAbilityToDamage', 'range', 'notes', 'natural', 'kind', 'save', 'onHit', 'onMiss', 'onFail', 'onSave', 'conditions', 'longRange', 'area', 'martialArts', 'more', 'after']
 const RIDER_KEYS = ['name', 'when', 'add', 'type', 'to', 'resource', 'oncePerTurn', 'weapons', 'takes']
 const OWN_KEYS = ['name', 'duration', 'rest', 'untilTurn', 'lasts', 'effects']
 const SAVE_NOTE = /^DC \{8 \+ prof \+ (\w+)\} (\w+) saving throw(?:, (.*))?$/
@@ -159,7 +159,7 @@ function modern(a: AttackDef): AttackDef {
 
 const clean = (a: AttackDef, name: string): AttackDef => {
   const out = Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length))) as unknown as AttackDef
-  if (!out.name) out.name = name
+  if (!out.name && name) out.name = name
   if (typeof out.toHit === 'string') out.toHit = num(out.toHit)
   return out
 }
