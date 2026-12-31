@@ -1,5 +1,6 @@
 // What using a feature does, and a feat's other features as actions. engine/brew/actions.ts makes them into the content's keys.
 import { SpellGrants } from './SpellGrants'
+import { AddMenu } from './AddMenu'
 import { emptyAction, type ActionForm, type ActionKind, type ActionParts } from '../../engine/brew/actions'
 import type { Registry, TargetUse } from '../../engine/types'
 import { AttackFields } from './Attack'
@@ -8,64 +9,65 @@ import { Chips, Field, Segments, TextBox } from './parts'
 import { ValueBox } from './Values'
 import { DAMAGE_TYPES } from '../../engine/dice'
 
-export const KINDS: [ActionKind | '', string][] = [['action', 'Action'], ['bonus', 'Bonus Action'], ['reaction', 'Reaction'], ['other', 'Part of something else'], ['', 'Not an action']]
+/** What it's used as: an action of some kind, offered in the attack menu, or neither */
+export const KINDS: [ActionKind | '' | 'attack', string][] = [['action', 'Action'], ['bonus', 'Bonus Action'], ['reaction', 'Reaction'], ['other', 'Part of something else'], ['attack', 'In the attack menu'], ['', 'Not an action']]
+type Part = 'attack' | 'roll' | 'temp' | 'applies' | 'target' | 'takes'
+const PARTS: [Part, string][] = [['attack', 'An attack or saving throw'], ['roll', 'A roll, or healing'], ['temp', 'Temporary Hit Points'], ['applies', 'An effect on you'], ['target', 'Something for others'], ['takes', 'Actions it lets you take']]
 
-/** What using it does: its uses, and each thing it can do, shown when it's switched on. */
+/** Used as, its uses, and each thing using it does, as a card of its own. */
 export function UseFields({ p, set, reg, name }: { p: ActionParts; set: (p: ActionParts) => void; reg: Registry; name: string }) {
   const effects = (reg.rules.effects ?? []).filter((e) => !e.auto).sort((a, b) => a.name.localeCompare(b.name))
   const actions = Object.values(reg.glossary).filter((g) => g.category === 'action').sort((a, b) => a.name.localeCompare(b.name))
-  const uses = p.uses ? 'own' : p.spends ? 'other' : 'none'
-  const has = { roll: p.roll !== undefined, temp: p.tempHp !== undefined, applies: p.applies !== undefined || !!p.own, takes: p.takes.length > 0, attack: !!p.attack, target: p.target.length > 0 }
-  const toggle = (k: keyof typeof has) => {
-    const on = !has[k]
+  const uses = p.uses ? 'own' : p.spends !== undefined ? 'other' : 'none'
+  const has: Record<Part, boolean> = { roll: p.roll !== undefined, temp: p.tempHp !== undefined, applies: p.applies !== undefined || !!p.own, takes: p.takes.length > 0, attack: !!p.attack, target: p.target.length > 0 }
+  const toggle = (k: Part, on: boolean) => {
     if (k === 'roll') set({ ...p, roll: on ? '1d10' : undefined, heal: on ? p.heal : undefined, label: on ? p.label : undefined })
     if (k === 'temp') set({ ...p, tempHp: on ? 'prof' : undefined })
     if (k === 'applies') set({ ...p, applies: undefined, own: on ? { duration: 10, gives: { mods: [], groups: [] }, kept: {} } : undefined })
     if (k === 'takes') set({ ...p, takes: on ? [actions[0]?.name ?? 'Dash'] : [] })
-    if (k === 'attack') set({ ...p, attack: on ? { def: { name, ability: 'str', damage: '1d6', damageType: 'bludgeoning' } } : undefined })
+    if (k === 'attack') set({ ...p, attack: on ? { def: { name, damage: '1d6', damageType: 'bludgeoning' } } : undefined })
     if (k === 'target') set({ ...p, target: on ? [{ effect: '' }] : [] })
   }
+  const usedAs = p.rider ? 'attack' : p.action ?? ''
+  const setUsedAs = (v: string) => set({ ...p, action: v === 'attack' || !v ? undefined : v as ActionKind, rider: v === 'attack' ? p.rider ?? { when: 'hit', add: '1d6', to: 'damage' } : undefined })
+  const card = (k: Part, title: string, body: React.ReactNode) => has[k] && <article className="brew-part" key={k}>
+    <header className="brew-row"><h5>{title}</h5><span className="spacer" /><button type="button" className="linkish danger" aria-label={`Remove ${title}`} title="Remove" onClick={() => toggle(k, false)}>✕</button></header>{body}</article>
+  const adding = PARTS.filter(([k]) => !has[k])
   return <div className="brew-act">
-    <Field label="Uses" wide><Segments label="Uses" value={uses} options={[['none', 'Unlimited'], ['own', 'Its own'], ['other', "Another feature's"]]}
-      onChange={(v) => set({ ...p, uses: v === 'own' ? p.uses ?? { name, max: 'prof', reset: 'long rest' } : undefined, spends: v === 'other' ? p.spends ?? '' : undefined })} /></Field>
-    {p.uses && <div className="brew-row">
-      <Field label="How many"><ValueBox value={p.uses.max} reg={reg} onChange={(v) => set({ ...p, uses: { ...p.uses!, max: v } })} /></Field>
-      <Field label="Back on"><select value={p.uses.reset ?? ''} onChange={(e) => set({ ...p, uses: { ...p.uses!, reset: e.target.value || undefined } })}>
-        {[['long rest', 'Long Rest'], ['short rest', 'Short or Long Rest'], ['dawn', 'Dawn'], ...(p.uses.reset && !['long rest', 'short rest', 'dawn'].includes(p.uses.reset) ? [[p.uses.reset, p.uses.reset]] : []), ['', 'Never']].map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></Field>
-      <Field label="Counted as"><input value={p.uses.name} placeholder={name} onChange={(e) => set({ ...p, uses: { ...p.uses!, name: e.target.value } })} /></Field></div>}
-    {uses === 'other' && <Field label="Spends a use of"><input value={p.spends ?? ''} placeholder="e.g. Second Wind" onChange={(e) => set({ ...p, spends: e.target.value })} /></Field>}
-
-    <div className="brew-does" role="group" aria-label="Using it">
-      <small className="muted">Using it:</small>
-      {([['roll', 'Rolls dice, or heals you'], ['temp', 'Gives you Temporary Hit Points'], ['applies', 'Switches on an effect for you'], ['takes', 'Lets you take actions'], ['attack', 'Is an attack, or damage with a save'], ['target', 'Does something to others']] as [keyof typeof has, string][])
-        .map(([k, n]) => <button type="button" key={k} aria-pressed={has[k]} className={`chip ${has[k] ? 'on' : ''}`} onClick={() => toggle(k)}>{n}</button>)}
-    </div>
-    <Field label="Shows" wide><Segments label="Shows" value={p.rider ? 'attack' : 'actions'} options={[['actions', 'With its actions'], ['attack', 'In the attack menu']]}
-      onChange={(v) => set({ ...p, rider: v === 'attack' ? { when: 'hit', add: '1d6', to: 'damage' } : undefined, ...(v === 'attack' ? { action: undefined } : {}) })} /></Field>
+    <Field label="Used as" wide><Segments label="Used as" value={usedAs} options={KINDS} onChange={setUsedAs} /></Field>
     {p.rider && <RiderFields r={p.rider} set={(rider) => set({ ...p, rider })} reg={reg} />}
-    {has.roll && <div className="brew-row">
-      <Field label="Rolls"><input value={p.roll ?? ''} placeholder="1d10 + {level}" onChange={(e) => set({ ...p, roll: e.target.value })} /></Field>
+    <div className="brew-row">
+      <Field label="Uses"><Segments label="Uses" value={uses} options={[['none', 'Unlimited'], ['own', 'Its own'], ['other', "Another feature's"]]}
+        onChange={(v) => set({ ...p, uses: v === 'own' ? p.uses ?? { name, max: 'prof', reset: 'long rest' } : undefined, spends: v === 'other' ? p.spends ?? '' : undefined })} /></Field>
+      {p.uses && <>
+        <Field label="How many"><ValueBox value={p.uses.max} reg={reg} onChange={(v) => set({ ...p, uses: { ...p.uses!, max: v } })} /></Field>
+        <Field label="Back on"><select value={p.uses.reset ?? ''} onChange={(e) => set({ ...p, uses: { ...p.uses!, reset: e.target.value || undefined } })}>
+          {[['long rest', 'Long Rest'], ['short rest', 'Short or Long Rest'], ['dawn', 'Dawn'], ...(p.uses.reset && !['long rest', 'short rest', 'dawn'].includes(p.uses.reset) ? [[p.uses.reset, p.uses.reset]] : []), ['', 'Never']].map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></Field>
+        <Field label="Counted as"><input value={p.uses.name} placeholder={name} onChange={(e) => set({ ...p, uses: { ...p.uses!, name: e.target.value } })} /></Field></>}
+      {uses === 'other' && <Field label="Spends a use of"><input value={p.spends ?? ''} placeholder="e.g. Channel Divinity" onChange={(e) => set({ ...p, spends: e.target.value })} /></Field>}
+    </div>
+
+    {card('attack', 'Attack or saving throw', p.attack && <AttackFields a={p.attack.def} set={(def) => set({ ...p, attack: { ...p.attack, def } })} reg={reg} />)}
+    {card('roll', 'Roll', <div className="brew-row">
+      <Field label="Rolls"><ValueBox value={p.roll ?? ''} reg={reg} onChange={(v) => set({ ...p, roll: v })} /></Field>
       <label className="brew-check"><input type="checkbox" checked={!!p.heal} onChange={(e) => set({ ...p, heal: e.target.checked || undefined })} /> Heals you by it</label>
-      <Field label="Button says"><input value={p.label ?? ''} placeholder={name} onChange={(e) => set({ ...p, label: e.target.value || undefined })} /></Field></div>}
-    {has.temp && <Field label="Temporary Hit Points"><input value={p.tempHp ?? ''} title="A number, or a formula: prof, level" onChange={(e) => set({ ...p, tempHp: e.target.value })} /></Field>}
-    {has.applies && <div className="brew-own">
-      <h5 className="brew-sub">The effect it switches on</h5>
+      <Field label="Button says"><input value={p.label ?? ''} placeholder={name} onChange={(e) => set({ ...p, label: e.target.value || undefined })} /></Field></div>)}
+    {card('temp', 'Temporary Hit Points', <Field label="How many"><ValueBox value={p.tempHp ?? ''} reg={reg} onChange={(v) => set({ ...p, tempHp: v })} /></Field>)}
+    {card('applies', 'An effect on you', <>
       <Segments label="The effect" value={p.own ? 'own' : 'list'} options={[['own', 'Its own'], ['list', 'One from the effects list']]}
         onChange={(v) => set({ ...p, own: v === 'own' ? { duration: 10, gives: { mods: [], groups: [] }, kept: {} } : undefined, applies: v === 'list' ? effects[0]?.id ?? '' : undefined })} />
       {!p.own ? <Field label="Switches on"><select value={p.applies ?? ''} onChange={(e) => set({ ...p, applies: e.target.value })}>
         {!effects.some((e) => e.id === p.applies) && <option value={p.applies}>{p.applies || 'Choose…'}</option>}
         {effects.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></Field>
-      : <OwnEffect o={p.own} set={(own) => set({ ...p, own })} reg={reg} name={name} />}
-    </div>}
-    {has.takes && <Field label="Lets you take" wide><Chips label="Actions" value={p.takes} options={[...new Set([...actions.map((a) => a.name), ...p.takes])].map((n) => [n, n])} onChange={(takes) => set({ ...p, takes })} /></Field>}
-    {p.attack && <AttackFields a={p.attack.def} set={(def) => set({ ...p, attack: { ...p.attack, def } })} reg={reg} />}
-    {has.target && <div className="brew-targets">
+      : <OwnEffect o={p.own} set={(own) => set({ ...p, own })} reg={reg} name={name} />}</>)}
+    {card('target', 'Something for others', <div className="brew-targets">
       {p.target.map((t, i) => <TargetFields key={i} t={t} reg={reg} effects={effects.map((e) => [e.id, e.name])}
         set={(x) => set({ ...p, target: p.target.map((y, j) => (j === i ? x : y)) })} remove={() => set({ ...p, target: p.target.filter((_, j) => j !== i) })} />)}
-      <button type="button" className="linkish" onClick={() => set({ ...p, target: [...p.target, { effect: '' }] })}>+ Another way to use it on others</button></div>}
+      <button type="button" className="linkish" onClick={() => set({ ...p, target: [...p.target, { effect: '' }] })}>+ Another way to use it on others</button></div>)}
+    {card('takes', 'Actions it lets you take', <Chips label="Actions" value={p.takes} options={[...new Set([...actions.map((a) => a.name), ...p.takes])].map((n) => [n, n])} onChange={(takes) => set({ ...p, takes })} />)}
+    {adding.length > 0 && <AddMenu label="+ What using it does" title="What using it does" items={adding.map(([id, n]) => ({ id, name: n, group: '' }))} onPick={(k) => toggle(k as Part, true)} />}
   </div>
 }
-
 
 const TIMES: [string, string][] = [['turn', 'Until your next turn'], ['10', '1 minute'], ['100', '10 minutes'], ['600', '1 hour'], ['4800', '8 hours'], ['', 'Until it ends or a Long Rest']]
 /** an effect of its own: how long it lasts, and its modifiers */
@@ -132,12 +134,11 @@ export function Actions({ list, onChange, reg }: { list: ActionForm[]; onChange:
     {list.map((a, i) => <article key={i} className="brew-action">
       <header className="brew-row"><Field label="Name" wide><input value={a.name} placeholder="e.g. Breath of Fire" onChange={(e) => set(i, { ...a, name: e.target.value })} /></Field>
         <button type="button" className="linkish danger" aria-label="Remove" title="Remove" onClick={() => onChange(list.filter((_, j) => j !== i))}>✕</button></header>
-      <Field label="Used as" wide><Segments label="Used as" value={a.action ?? ''} options={KINDS} onChange={(v) => set(i, { ...a, action: (v || undefined) as ActionKind | undefined })} /></Field>
+      <UseFields p={a} set={(p) => set(i, { ...a, ...p })} reg={reg} name={a.name || 'it'} />
       <TextBox label="What it says" value={a.description} rows={3} onChange={(description) => set(i, { ...a, description })} />
       <details className="brew-more" open={!!a.short}><summary>Shorter text for the sheet</summary>
         <TextBox label="Short text" value={a.short} rows={2} onChange={(short) => set(i, { ...a, short })} /></details>
-      <UseFields p={a} set={(p) => set(i, { ...a, ...p })} reg={reg} name={a.name || 'it'} />
-      <details className="brew-more" open={a.gives.mods.length + a.gives.groups.length > 0}><summary>Its own modifiers and choices</summary>
+      <details className="brew-more" open={a.gives.mods.length + a.gives.groups.length > 0}><summary>While you have it: modifiers, spells and choices</summary>
         <ModTable mods={a.gives.mods} onChange={(mods) => set(i, { ...a, gives: { ...a.gives, mods } })} reg={reg} />
         <SpellGrants mods={a.gives.mods} onChange={(mods) => set(i, { ...a, gives: { ...a.gives, mods } })} reg={reg} />
         <Options groups={a.gives.groups} onChange={(groups) => set(i, { ...a, gives: { ...a.gives, groups } })} reg={reg} />
@@ -146,4 +147,3 @@ export function Actions({ list, onChange, reg }: { list: ActionForm[]; onChange:
     <button type="button" onClick={() => onChange([...list, emptyAction()])}>+ Add an action</button>
   </div>
 }
-

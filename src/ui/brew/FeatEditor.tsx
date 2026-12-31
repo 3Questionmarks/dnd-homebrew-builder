@@ -13,7 +13,7 @@ import { ModTable, Options } from './Mods'
 import { SpellGrants } from './SpellGrants'
 import { SPELL_TYPES } from './spellMenu'
 import { ScaleEditor, ScalesCtx } from './Values'
-import { Actions, KINDS, UseFields } from './Actions'
+import { Actions, UseFields } from './Actions'
 import { Chips, Field, Section, Segments, TextBox } from './parts'
 import { Prereqs } from './Prereqs'
 import { FEAT_TAGS } from '../../engine/featTags'
@@ -113,8 +113,10 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, opt
       </Section>
 
       <Section title="Actions" sub="What it lets the character do as an Action, Bonus Action or Reaction">
-        <Field label={`The ${what} itself is used as`} wide><Segments label={`The ${what} itself is used as`} value={f.act.action ?? ''} options={KINDS} onChange={(v) => up({ act: { ...f.act, action: (v || undefined) as FeatForm['act']['action'] } })} /></Field>
-        {(f.act.action || f.act.uses || f.act.roll !== undefined || f.act.attack || f.act.target.length > 0 || f.act.applies) && <UseFields p={f.act} set={(act) => up({ act })} reg={view.r} name={f.name || 'it'} />}
+        <article className="brew-action">
+          <header><h4>{f.name || `This ${what}`} <small className="muted">· its name and text are the {what}'s</small></h4></header>
+          <UseFields p={f.act} set={(act) => up({ act })} reg={view.r} name={f.name || 'it'} />
+        </article>
         <Actions list={f.actions} onChange={(actions) => up({ actions })} reg={view.r} />
       </Section>
 
