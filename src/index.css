@@ -3448,6 +3448,7 @@ pre.brew-yaml { background: var(--sunk); border: 1px solid var(--line); border-r
 .brew-mod-more input, .brew-mod-more button { width: auto; }
 .brew-mod .brew-pick { display: grid; gap: .25rem; }
 .brew-choose { min-width: 0; }
+.brew-mod > div > .brew-choose, .brew-pick > .brew-choose { width: 100%; }
 .brew-levels { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .brew-mod .brew-levels select { width: auto; }
 .brew-choose > button { width: 100%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
