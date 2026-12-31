@@ -44,6 +44,7 @@ export interface Mod {
   /** a choice of spells: the spell search's filters, and the highest level as a formula */
   facets?: Record<string, string[]>
   maxLevel?: string
+  swap?: 'long' | 'level'
   /** the categories were written as a list */
   catList?: boolean
   /** a choice of spells: of these levels and schools (`from` is the class lists), and whether each was written as a list; for a key of some spell levels (`slots.L`, `damage.spell.L`), those levels */
@@ -135,7 +136,7 @@ const CHOOSE: Partial<Record<ModType, { from: string; base: string; name: string
 }
 /** a choice from a list of options: what it leaves out and who it picks as, kept in `obj` */
 const LIST_KEYS = ['exclude', 'tags', 'as']
-const GRANT_KEYS = ['ability', 'free', 'noSlot', 'cls', 'castAt', 'time', 'range', 'prepared']
+const GRANT_KEYS = ['ability', 'free', 'noSlot', 'cls', 'castAt', 'time', 'range', 'prepared', 'components', 'concentration', 'atLevel']
 export const isChoice = (t: ModType) => t in CHOOSE
 
 let groupCount = 0
@@ -234,7 +235,7 @@ function choiceMod(c: Choice): Mod | undefined {
   if (!type || c.options) return
   const keys: Record<string, string[]> = {
     chooseScore: ['amount', 'filter', 'allowDuplicates'], chooseSkill: ['grant', 'filter'], chooseLanguage: ['filter'], chooseFeat: ['category', 'skipsDm', 'filter'], chooseTool: ['category', 'filter'],
-    chooseSpell: ['level', 'school', 'lists', 'filter', 'spell', 'facets', 'maxLevel', 'levels', 'levelsBy'], chooseSpellAbility: ['filter', 'spellAbility'], chooseOption: ['list', 'filter', ...LIST_KEYS],
+    chooseSpell: ['level', 'school', 'lists', 'filter', 'spell', 'facets', 'maxLevel', 'levels', 'levelsBy', 'swap'], chooseSpellAbility: ['filter', 'spellAbility'], chooseOption: ['list', 'filter', ...LIST_KEYS],
   }
   if (!Object.keys(c).every((k) => ['id', 'name', 'from', 'choose', ...keys[type]].includes(k))) return
   if (type === 'chooseSpell') {
@@ -244,7 +245,7 @@ function choiceMod(c: Choice): Mod | undefined {
     return { type, sub: '', value: '', cid: c.id, ...(c.name !== undefined ? { cname: c.name } : {}), ...(c.choose !== undefined ? { count: c.choose } : {}),
       from: c.lists ?? [], levels: lv, schools: sc, ...(c.filter ? { ids: c.filter } : {}), obj: { ...c.spell }, lists: { level: Array.isArray(c.level), school: Array.isArray(c.school) },
       ...(c.facets ? { facets: structuredClone(c.facets) as Record<string, string[]> } : {}), ...(c.maxLevel !== undefined ? { maxLevel: String(c.maxLevel) } : {}),
-      ...(Array.isArray(c.levels) ? { unlock: c.levels } : {}), ...(c.levelsBy ? { unlockBy: c.levelsBy } : {}) }
+      ...(c.swap === 'long' || c.swap === 'level' ? { swap: c.swap } : {}), ...(Array.isArray(c.levels) ? { unlock: c.levels } : {}), ...(c.levelsBy ? { unlockBy: c.levelsBy } : {}) }
   }
   if (type === 'chooseOption') {
     if (typeof c.list !== 'string' || (c.filter !== undefined && !strings(c.filter)) || (c.choose !== undefined && typeof c.choose !== 'number')
@@ -330,6 +331,7 @@ export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]
         const f = Object.fromEntries(Object.entries(m.facets ?? {}).filter(([, v]) => v?.length))
         if (Object.keys(f).length) c.facets = f
         if (m.maxLevel?.trim()) c.maxLevel = num(m.maxLevel)
+        if (m.swap) c.swap = m.swap
       } else if (m.type === 'chooseOption') {
         c.list = m.sub
         if (m.ids?.length) c.filter = m.ids

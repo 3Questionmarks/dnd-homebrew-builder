@@ -46,3 +46,41 @@ describe('spells a feature gives', () => {
     expect(back.choices).toEqual(choices)
   })
 })
+
+describe('more ways to give spells', () => {
+  it('components, Concentration, and a spell given only from a level', () => {
+    const f = () => ch({ effects: [{ spells: [{ spell: 'shield', components: 'none' }, { spell: 'bless', concentration: false, components: 'VS' }, { spell: 'fireball', atLevel: 5 }] }] }, {})
+    const mine = (level: number) => { const c = { ...f(), level }; return spellsOf(c as never, compute(c as never, r), r) }
+    const at5 = mine(5)
+    expect(at5.find((x) => x.def.id === 'shield')!.def.components).toBe('')
+    const bless = at5.find((x) => x.def.id === 'bless')!.def
+    expect(bless.concentration).toBe(false)
+    expect(bless.components).toBe('VS')
+    expect(at5.some((x) => x.def.id === 'fireball')).toBe(true)
+    expect(mine(4).some((x) => x.def.id === 'fireball')).toBe(false)
+  })
+  it('a pick that swaps after a Long Rest, or on a new level', async () => {
+    const { swapLock, noteSwap } = await import('../src/engine/swap')
+    const { markRest } = await import('../src/engine/daily')
+    const choice = { id: 'sp', from: 'spells', swap: 'long' } as const
+    let c = ch({}) as never as Parameters<typeof swapLock>[0]
+    expect(swapLock(c, choice, 'k')).toBe('')
+    c = noteSwap(c, choice, 'k', ['a'], ['a', 'b'])
+    expect(swapLock(c, choice, 'k')).toBe('')
+    c = noteSwap(c, choice, 'k', ['a'], ['b'])
+    expect(swapLock(c, choice, 'k')).not.toBe('')
+    c = markRest(c, 0)
+    expect(swapLock(c, choice, 'k')).toBe('')
+    const lv = { ...choice, swap: 'level' as const }
+    c = noteSwap(c, lv, 'j', ['a'], [])
+    expect(swapLock(c, lv, 'j')).not.toBe('')
+    expect(swapLock({ ...c, level: c.level + 1 }, lv, 'j')).toBe('')
+  })
+  it('the editor keeps them', () => {
+    const effects = [{ spells: [{ spell: 'shield', components: 'none', concentration: false, atLevel: 3 }] }]
+    const choices = [{ id: 'spell', name: 'Spell', from: 'spells', level: 1, swap: 'level' }]
+    const back = partsOf(givesOf(effects as never, choices as never))
+    expect(back.effects).toEqual(effects)
+    expect(back.choices).toEqual(choices)
+  })
+})

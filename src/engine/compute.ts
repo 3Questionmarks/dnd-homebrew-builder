@@ -1330,11 +1330,12 @@ export function compute(char0: Character, reg: Registry): Computed {
     if (!effect.spells?.length || !active(effect, source, at)) continue
     const root = rootOf(key), picked = effects.find((x) => x.effect.spellAbility && rootOf(x.key) === root && active(x.effect, x.source, x.at))?.effect.spellAbility
     for (const g of effect.spells) {
+      if (g.atLevel && (at?.level ?? char.level) < g.atLevel) continue
       // a spell homebrew replaces with one other is that one
       const was = reg.spells[g.spell]?.replacedBy, spell = was?.length === 1 ? was[0] : g.spell, id = `${root}~${spell}`
       if (granted.some((x) => x.id === id)) continue
       granted.push({ id, spell, from: features.find((f) => f.key === root)?.feature.name ?? source, given: true,
-        ...(g.ability ?? picked ? { ability: g.ability ?? picked } : {}), ...(g.free ? { free: g.free } : {}), ...(g.noSlot ? { noSlot: true } : {}), ...(g.cls ? { cls: g.cls } : {}), ...(g.castAt ? { castAt: g.castAt } : {}), ...(g.time ? { time: g.time } : {}), ...(g.range ? { range: g.range } : {}), ...(g.prepared ? { prepared: true } : {}) })
+        ...(g.ability ?? picked ? { ability: g.ability ?? picked } : {}), ...(g.free ? { free: g.free } : {}), ...(g.noSlot ? { noSlot: true } : {}), ...(g.cls ? { cls: g.cls } : {}), ...(g.castAt ? { castAt: g.castAt } : {}), ...(g.time ? { time: g.time } : {}), ...(g.range ? { range: g.range } : {}), ...(g.prepared ? { prepared: true } : {}), ...(g.components !== undefined ? { components: g.components } : {}), ...(g.concentration !== undefined ? { concentration: g.concentration } : {}) })
     }
   }
   for (const { id, ...f } of freeUses([...(settings.spells?.list ?? []), ...granted], settings.spells?.edits, reg, stat, (f) => ev(f, 'Spells'))) resources.push({ ...f, baseMax: f.max, spell: id })

@@ -213,6 +213,8 @@ export interface Choice {
   category?: string | string[]
   /** feats taken here don't need the DM's permission their prerequisite asks for (an Epic Boon at level 19) */
   skipsDm?: boolean
+  /** a pick can be swapped for another only after a Long Rest, or when the character gains a level */
+  swap?: 'long' | 'level'
   /** worked out: `choose: 0` was written, as many as they like */
   unlimited?: boolean
   /** For from: spells — of these levels (0 = cantrips), schools, and class lists; and how the picked spells are cast */
@@ -1138,6 +1140,12 @@ export interface GrantSpell {
   range?: { set?: number; times?: number; add?: number }
   /** it counts against the spells the character can prepare */
   prepared?: boolean
+  /** its components: "none", or "VS" without Material */
+  components?: string
+  /** whether it needs Concentration, when not as the spell says */
+  concentration?: boolean
+  /** given only from this level: class level for a class's feature, else character level */
+  atLevel?: number
 }
 /** A spell added to a character by hand. */
 export interface OwnSpell {
@@ -1159,6 +1167,8 @@ export interface OwnSpell {
   castAt?: number
   time?: string
   range?: GrantSpell['range']
+  components?: string
+  concentration?: boolean
   prepared?: boolean
 }
 export interface SpellBook {
@@ -1925,6 +1935,10 @@ export interface RolledArray {
 export type HpMode = 'fixed' | 'manual' | 'rolled'
 
 export interface CharacterSettings {
+  /** Long Rests finished, counted for picks that can be swapped after one */
+  longRests?: number
+  /** when each such pick was last swapped: the Long Rests counted then, and the character's level */
+  swapped?: Record<string, { rest: number; level: number }>
   advancement: 'milestone' | 'xp'
   /** the highest character level, and the XP each level takes from level 1; null = rules.yaml's */
   maxLevel: number | null
