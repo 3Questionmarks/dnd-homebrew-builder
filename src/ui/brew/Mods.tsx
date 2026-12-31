@@ -237,7 +237,7 @@ export function ModTable({ mods, onChange, reg }: { mods: Mod[]; onChange: (m: M
   const set = (i: number, m: Mod) => onChange(mods.map((x, j) => (j === i ? m : x)))
   const groups = [...new Set(TYPES.map((t) => t[2]))]
   return <div className="brew-mods">
-    {mods.length > 0 && <div className="brew-mod head" aria-hidden><span>Type</span><span>Applies to</span><span>Value</span><span>Only while</span><span /></div>}
+    {mods.length > 0 && <div className="brew-mod head" aria-hidden><span>Type</span><span>Subtype</span><span>Value</span><span>Only while</span><span /></div>}
     {mods.map((m, i) => {
       const [, , , sub, val] = info(m.type)
       // changing the type keeps what can be kept
@@ -247,10 +247,12 @@ export function ModTable({ mods, onChange, reg }: { mods: Mod[]; onChange: (m: M
           {groups.map((g) => <optgroup key={g} label={g}>{TYPES.filter((t) => t[2] === g && (!HIDDEN.includes(t[0]) || m.type === t[0])).map(([t, name]) => <option key={t} value={t}>{name}</option>)}</optgroup>)}</select>
         {val === 'text' ? <div className="brew-mod-wide"><input aria-label="Value" value={m.value} placeholder={m.type === 'note' ? 'Once per turn, add {prof} to one damage roll' : 'to avoid or end the [c]Frightened[/c] condition'} onChange={(e) => set(i, { ...m, value: e.target.value })} /></div> : <>
         <div>{sub === 'name' ? <input aria-label="Called" value={m.sub} placeholder="Name, e.g. the feat's" onChange={(e) => set(i, { ...m, sub: e.target.value })} />
-          : sub !== 'none' ? <Pick label="Applies to" value={m.sub} groups={subs(sub, reg)} items={sub === 'spellId' ? spellMenu(reg) : undefined} onChange={(v) => set(i, { ...m, sub: v, levels: ofLevels(v) ? m.levels ?? [v.startsWith('slots.') ? 1 : 0] : undefined })} />
+          : sub !== 'none' ? <Pick label="Subtype" value={m.sub} groups={subs(sub, reg)} items={sub === 'spellId' ? spellMenu(reg) : undefined} onChange={(v) => set(i, { ...m, sub: v, levels: ofLevels(v) ? m.levels ?? [v.startsWith('slots.') ? 1 : 0] : undefined })} />
+          : COLUMNS[m.type]?.sub ? <ColField m={m} k={COLUMNS[m.type]!.sub!} reg={reg} set={(x) => set(i, x)} />
           : isChoice(m.type) ? <ChoiceCount m={m} set={(x) => set(i, x)} /> : null}</div>
         <div>{val === 'dice' ? <input aria-label="Value" value={m.value} title="Dice or a number: 1d4, -2, prof" onChange={(e) => set(i, { ...m, value: e.target.value })} />
           : val === 'formula' ? <ValueBox value={m.value} reg={reg} onChange={(value) => set(i, { ...m, value })} />
+          : COLUMNS[m.type]?.val ? <ColField m={m} k={COLUMNS[m.type]!.val!} reg={reg} set={(x) => set(i, x)} value />
           : val === 'amount' ? <label className="brew-inline">+<input type="number" aria-label="Each adds" min={1} max={4} value={m.value || '1'} onChange={(e) => set(i, { ...m, value: String(Math.max(1, +e.target.value || 1)) })} /> each</label>
           : null}
           {m.type === 'multiply' && <select aria-label="Rounded" value={m.round ?? 'down'} onChange={(e) => set(i, { ...m, round: e.target.value === 'down' ? undefined : e.target.value as 'up' })}><option value="down">Rounded down</option><option value="nearest">To the nearest</option><option value="up">Rounded up</option></select>}
@@ -438,6 +440,23 @@ export function Options({ groups, onChange, reg, depth = 0, byClass }: { groups:
 
 type Kind = 'text' | 'dice' | 'num' | 'bool' | Opt[] | { list: Opt[] }
 /** the fields of each row that is one object: [key, label, kind] */
+/** the field of a modifier's own that goes in the Subtype column, and the one in the Value column */
+const COLUMNS: Partial<Record<ModType, { sub?: string; val?: string }>> = {
+  dice: { sub: 'to', val: 'dice' }, spellBonus: { sub: 'to', val: 'add' }, extraAction: { sub: 'kind' }, unarmed: { sub: 'damageType', val: 'damage' }, regains: { val: 'dice' }, hitDice: { sub: 'only', val: 'dice' },
+}
+/** a field of a modifier in a column of the table */
+function ColField({ m, k, reg, set, value }: { m: Mod; k: string; reg: Registry; set: (m: Mod) => void; value?: boolean }) {
+  const f = fieldsOf(m.type, reg).find(([x]) => x === k)
+  if (!f) return null
+  const [, label, kind] = f, o = m.obj ?? {}, v = String(o[k] ?? ''), put = (x: unknown) => set({ ...m, obj: { ...o, [k]: x === '' ? undefined : x } })
+  if (m.type === 'spellBonus' && k === 'add' && o.to === 'time') return <select aria-label="Casting time" value={String(o.set ?? '')} onChange={(e) => set({ ...m, obj: { ...o, set: e.target.value || undefined } })}>{CAST_TIMES.map(([x, n]) => <option key={x} value={x}>{n}</option>)}</select>
+  if (Array.isArray(kind)) return kind.length > LONG ? <Choose label={label} value={v} items={kind.map(([id, name]) => ({ id, name, group: label }))} onChange={put} />
+    : <select aria-label={label} value={v} onChange={(e) => put(e.target.value)}>{kind.map(([x, n]) => <option key={x} value={x}>{n}</option>)}</select>
+  if (value && kind === 'text') return <ValueBox value={v} reg={reg} onChange={put} />
+  return <input aria-label={label} type={kind === 'num' ? 'number' : 'text'} value={v} placeholder={kind === 'dice' ? '1d6' : undefined} onChange={(e) => put(kind === 'num' ? (e.target.value === '' ? '' : +e.target.value) : e.target.value)} />
+}
+const CAST_TIMES: Opt[] = [['', '—'], ['1 action', 'An Action'], ['1 bonus action', 'A Bonus Action'], ['1 reaction', 'A Reaction'], ['1 minute', '1 minute']]
+
 function fieldsOf(t: ModType, reg: Registry): [string, string, Kind][] {
   const ab: Opt[] = reg.rules.abilities.map((a) => [a.id, a.name]), dmg: Opt[] = DAMAGE_TYPES.map((d) => [d, up(d)])
   const rolls = subs('roll', reg).flatMap(([g, o]) => o.map(([v, n]): Opt => [v, g === 'Any' ? n : `${g}: ${n}`]))
@@ -453,12 +472,12 @@ function fieldsOf(t: ModType, reg: Registry): [string, string, Kind][] {
     case 'dice': return [['to', 'To the damage of', [['damage', 'Every attack'], ['damage.weapon', 'Every weapon'], ['damage.melee', 'Melee attacks'], ['damage.ranged', 'Ranged attacks'], ['damage.unarmed', 'Unarmed Strikes'], ['damage.natural', 'Natural weapons'], ...weaponKinds(reg, 'damage')]],
       ['dice', 'Dice', 'dice'], ['type', 'Of the type', [['', "The attack's own"], ...dmg]]]
     case 'spellBonus': return [['to', 'Changes', [['damage', 'Damage'], ['attack', 'Spell attack rolls'], ['dc', 'Spell save DC'], ['range', 'Range, in feet'], ['time', 'Casting time']]],
-      ['how', 'It', [['', 'Adds'], ['multiply', 'Multiplies by'], ['setBase', 'Sets the base to'], ['set', 'Sets it to']]], ['add', 'Value (a number, a formula or dice)', 'text'], ['set', 'Casting time', [['', '—'], ['1 action', 'An Action'], ['1 bonus action', 'A Bonus Action'], ['1 reaction', 'A Reaction'], ['1 minute', '1 minute']]], ['type', 'Dice of the type', [['', "The spell's own"], ...dmg]],
+      ['how', 'It', [['', 'Adds'], ['multiply', 'Multiplies by'], ['setBase', 'Sets the base to'], ['set', 'Sets it to']]], ['add', 'Value', 'text'], ['type', 'Dice of the type', [['', "The spell's own"], ...dmg]],
       ['levels', 'Only spells of level', { list: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((l): Opt => [String(l), l ? String(l) : 'Cantrips']) }],
       ['ability', 'Only those cast with', [['', 'Any ability'], ...ab]],
       ['class', 'Only spells of the class', [['', 'Any class'], ...Object.values(reg.classes).map((c): Opt => [c.id, c.name])]],
       ['spell', 'Only the spell', [['', 'Any spell'], ...Object.values(reg.spells).sort((a, b) => a.name.localeCompare(b.name)).map((x): Opt => [x.id, x.name])]]]
-    case 'extraAction': return [['kind', 'An extra', [['action', 'Action'], ['bonus', 'Bonus Action'], ['reaction', 'Reaction']]], ['attacks', 'Attacks with it', 'num'], ['note', 'Only for', 'text']]
+    case 'extraAction': return [['kind', 'An extra', [['action', 'Action'], ['bonus', 'Bonus Action'], ['reaction', 'Reaction']]], ['attacks', 'Attacks it allows (blank: as usual)', 'num'], ['note', 'What it can be used for (blank: anything)', 'text']]
     case 'eachTurn': return [['heal', 'Regains Hit Points', 'dice'], ['atZero', 'Only at 0 Hit Points', 'bool'], ['temp', 'Temporary Hit Points', 'dice']]
     case 'regains': return [['dice', 'Regains', 'dice'], ['every', 'Every so many seconds (6 is a round)', 'num']]
     case 'unarmed': return [['damage', 'Damage', 'dice'], ['damageType', 'Type', [['', '—'], ...dmg]]]
@@ -468,8 +487,10 @@ function fieldsOf(t: ModType, reg: Registry): [string, string, Kind][] {
 
 function ObjFields({ m, set, reg }: { m: Mod; set: (m: Mod) => void; reg: Registry }) {
   const o = m.obj ?? {}, put = (k: string, v: unknown) => set({ ...m, obj: { ...o, [k]: v === '' || v === false ? undefined : v } })
+  const shown = fieldsOf(m.type, reg).filter(([k]) => k !== COLUMNS[m.type]?.sub && k !== COLUMNS[m.type]?.val && (m.type !== 'spellBonus' || (o.to === 'time' ? !['how', 'type'].includes(k) : k !== 'type' || o.to === 'damage')))
+  if (!shown.length) return null
   return <div className="brew-mod-more brew-obj">
-    {fieldsOf(m.type, reg).filter(([k]) => m.type !== 'spellBonus' || (o.to === 'time' ? !['how', 'add', 'type'].includes(k) : k !== 'set' && (k !== 'type' || o.to === 'damage'))).map(([k, label, kind]) => kind === 'bool'
+    {shown.map(([k, label, kind]) => kind === 'bool'
       ? <label key={k} className="brew-check"><input type="checkbox" checked={!!o[k]} onChange={(e) => put(k, e.target.checked)} /> {label}</label>
       : typeof kind === 'object' && 'list' in kind ? <div key={k} className="brew-group"><small className="muted">{label}</small>
         <Chips label={label} value={(o[k] as string[] | undefined) ?? []} options={kind.list} onChange={(v) => put(k, v.length ? v : undefined)} /></div>

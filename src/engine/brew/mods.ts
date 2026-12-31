@@ -353,7 +353,7 @@ export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]
       const k = m.type === 'saveAdv' ? 'advantage' : 'disadvantage', e = into(m, 'saveWhen', k)
       e.saveWhen = { ...(e.saveWhen as object), [k]: m.value.trim() }
     } else if (OBJECTS[m.type]) {
-      if (m.obj) { const o = tidy(m.obj); if (m.type === 'spellBonus' && Array.isArray(o.levels)) o.levels = o.levels.map(Number); into(m, m.type)[m.type] = o }
+      if (m.obj) { const o = tidy(m.obj); if (m.type === 'spellBonus' && Array.isArray(o.levels)) o.levels = o.levels.map(Number); if (m.type === 'spellBonus') { if (o.to === 'time') { delete o.add; delete o.how; delete o.type } else delete o.set } into(m, m.type)[m.type] = o }
     }
     else if (m.type === 'spell') { if (m.sub) { const e = into(m, 'spells'); e.spells = [...((e.spells as unknown[]) ?? []), { spell: m.sub, ...tidy(m.obj ?? {}) }] } }
     else if (m.type === 'spellAbility') { if (m.sub) into(m, 'spellAbility').spellAbility = m.sub }
