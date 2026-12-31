@@ -105,8 +105,8 @@ const up = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpper
 
 type Opt = [string, string]
 /** kept for what already has them, but not offered: Set base and Extra damage dice do what they do */
-// the ability spells are cast with is picked in the Spells section now
-const HIDDEN: string[] = ['scale', 'unarmoredAC', 'hitDice', 'chooseSpellAbility', ...SPELL_TYPES]
+// the ability spells are cast with is picked in the Spells section now, and limited uses in the action's "Limited"
+const HIDDEN: string[] = ['scale', 'unarmoredAC', 'hitDice', 'chooseSpellAbility', 'spellAbility', 'uses', ...SPELL_TYPES]
 /** what a row of each kind can change, by group */
 function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
   const ab = reg.rules.abilities, sk = reg.rules.skills
