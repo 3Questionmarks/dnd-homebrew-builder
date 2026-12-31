@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest'
+import { buildRegistry } from '../src/engine/loader'
+import { compute } from '../src/engine/compute'
+import { newCharacter } from '../src/state'
+import { actionOf, featureOf } from '../src/engine/brew/actions'
+
+const r = buildRegistry()
+const ch = (effects: object[], extra: object = {}) => ({ ...newCharacter(r.rules.abilities.map((a) => a.id)), level: 5, classId: 'wizard',
+  baseScores: { str: 10, dex: 16, con: 14, int: 18, wis: 10, cha: 10 }, customFeatures: [{ id: 'f', name: 'Gift', effects }], ...extra })
+const atk = (a: object) => compute(ch([{ attack: { name: 'Blast', damage: '2d6', damageType: 'fire', ...a } }]) as never, r).attacks.find((x) => x.name === 'Blast')!
+
+describe('actions that attack', () => {
+  it('a spell type uses the spell attack bonus, without the modifier on its damage', () => {
+    const comp = compute(ch([]) as never, r), a = atk({ kind: 'spell' })
+    expect(a.toHit).toBe(comp.stat('spell.attack'))
+    expect(a.damage).toBe('2d6')
+  })
+  it('a saving throw: its DC, what a failure gives, an area and a long range', () => {
+    const comp = compute(ch([]) as never, r)
+    const s = atk({ kind: 'spell', save: { ability: 'dex', half: true }, conditions: ['prone'], onSave: 'not pushed', area: { shape: 'cone', size: 15 } })
+    expect(s.toHit).toBeNull()
+    expect(s.notes).toBe(`DC ${comp.stat('spell.dc')} Dexterity saving throw, half damage on a success; 15-foot cone; on a failure: Prone; on a success: not pushed`)
+    expect(atk({ save: { ability: 'con' }, ability: 'con' }).notes).toMatch(/^DC 13 Constitution/)
+    expect(atk({ save: { ability: 'con', dc: '10 + prof' } }).notes).toMatch(/^DC 13 /)
+    expect(atk({ range: '80 ft.', longRange: '320 ft.' }).range).toBe('80/320 ft.')
+  })
+  it('Martial Arts: the better of Strength and Dexterity', () => {
+    expect(atk({ martialArts: true }).ability).toBe('dex')
+  })
+})
+
+describe('an action of its own effect', () => {
+  const reg = buildRegistry([{ name: 'hb.yaml', text: `kind: feat
+name: Surge
+category: general
+features:
+  - name: Surge
+    action: bonus
+    effect: { duration: 10, effects: [{ add: { ac: 5 } }] }
+    effects: [{ resource: { name: Surge, max: prof, reset: long rest } }]
+` }])
+  it('is added to the effects, and switched on by using it', () => {
+    const def = reg.rules.effects!.find((e) => e.id === 'own_feat_surge_surge')!
+    expect(def).toMatchObject({ name: 'Surge', duration: 10, group: 'Features' })
+    expect(reg.feats.surge.features[0].applies).toBe(def.id)
+    const plain = compute(ch([]) as never, reg).stat('ac'), on = compute(ch([], { activeEffects: [def.id] }) as never, reg).stat('ac')
+    expect(on).toBe(plain + 5)
+  })
+})
+
+describe('the editor', () => {
+  it('reads and writes the new parts back the same', () => {
+    const ft = { name: 'Fury', action: 'bonus', effect: { duration: 10, effects: [{ add: { 'score.str': 2 } }] },
+      effects: [{ resource: { name: 'Fury', max: 'prof', reset: 'long rest' } }, { rider: { name: 'Fury', when: 'hit', add: '1d12', to: 'damage', resource: 'Fury', oncePerTurn: true, weapons: ['melee'] } },
+        { attack: { name: 'Fury', kind: 'spell', save: { ability: 'wis' }, conditions: ['frightened'], damage: '2d8', damageType: 'psychic' } }] }
+    const back = featureOf(actionOf(ft as never))
+    expect(back).toEqual(ft)
+  })
+  it('an old saving throw in the notes becomes a save', () => {
+    const ft = { name: 'Breath', effects: [{ attack: { name: 'Breath', damageOnly: true, damage: '2d6', notes: 'DC {8 + prof + con} Dexterity saving throw, half damage on a success' } }] }
+    const a = actionOf(ft as never)
+    expect(a.attack!.def.save).toEqual({ ability: 'dex', dc: '8 + prof + con', half: true })
+    expect(a.attack!.def.damageOnly).toBeUndefined()
+  })
+})
+
+describe('an action offered in the attack menu', () => {
+  it('is a rider that spends its own uses', () => {
+    const comp = compute(ch([{ resource: { name: 'Fury', max: 3, reset: 'long rest' } }, { rider: { name: 'Fury', when: 'hit', add: '1d12', to: 'damage', resource: 'Fury', weapons: ['melee'] } }]) as never, r)
+    expect(comp.riders.find((x) => x.name === 'Fury')).toMatchObject({ when: 'hit', add: '1d12', resource: 'Fury' })
+    expect(comp.resources.find((x) => x.name === 'Fury')!.max).toBe(3)
+  })
+})

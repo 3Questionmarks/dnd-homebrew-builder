@@ -27,6 +27,10 @@ export interface ActionParts {
   target: TargetUse[]
   /** the target was written as one, not a list */
   oneTarget?: boolean
+  /** offered in the attack menu instead: before rolling, after a hit or after a miss, adding dice to the damage or the attack roll */
+  rider?: { when: 'before' | 'hit' | 'miss'; add?: string; to?: 'damage' | 'attack'; oncePerTurn?: boolean; weapons?: string[]; at?: number }
+  /** its own effect, which using it switches on: how long it lasts, and its modifiers */
+  own?: { name?: string; duration?: number; rest?: 'ends' | 'outlasts'; untilTurn?: boolean; gives: Gives; kept: Record<string, unknown> }
 }
 
 /** One of a feat's other features, as an action. */
@@ -41,11 +45,14 @@ export interface ActionForm extends ActionParts {
 export const emptyParts = (): ActionParts => ({ takes: [], target: [] })
 export const emptyAction = (): ActionForm => ({ ...emptyParts(), action: 'action', name: '', description: '', short: '', gives: { mods: [], groups: [] }, rest: {} })
 
-const ATTACK_KEYS = ['name', 'ability', 'toHit', 'proficient', 'damage', 'damageType', 'damageOnly', 'addAbilityToDamage', 'range', 'notes']
+const ATTACK_KEYS = ['name', 'ability', 'toHit', 'proficient', 'damage', 'damageType', 'damageOnly', 'addAbilityToDamage', 'range', 'notes', 'natural', 'kind', 'save', 'onHit', 'onMiss', 'onFail', 'onSave', 'conditions', 'longRange', 'area', 'martialArts']
+const RIDER_KEYS = ['name', 'when', 'add', 'to', 'resource', 'oncePerTurn', 'weapons']
+const OWN_KEYS = ['name', 'duration', 'rest', 'untilTurn', 'effects']
+const SAVE_NOTE = /^DC \{8 \+ prof \+ (\w+)\} (\w+) saving throw(?:, (.*))?$/
 const TARGET_KEYS = ['label', 'applies', 'effect', 'condition', 'proficient', 'heal', 'temp', 'targets', 'self', 'concentration', 'rounds', 'die']
 const USE_KEYS = ['roll', 'heal', 'resource', 'label']
 /** the feature's keys an action is made of */
-export const PART_KEYS = ['action', 'use', 'tempHp', 'applies', 'takes', 'target']
+export const PART_KEYS = ['action', 'use', 'tempHp', 'applies', 'takes', 'target', 'effect']
 
 const str = (v: unknown) => (v === undefined ? undefined : String(v))
 const num = (v: string) => (/^-?\d+$/.test(v.trim()) ? +v : v.trim())
@@ -62,7 +69,12 @@ export function readParts(ft: Feature): { parts: ActionParts; effects: Effect[];
     if (p.roll === undefined) kept.useWithoutRoll = true
   } else if (u !== undefined) kept.use = u
   if (ft.tempHp !== undefined) p.tempHp = String(ft.tempHp)
-  if (typeof ft.applies === 'string') p.applies = ft.applies
+  if (ft.effect && typeof ft.effect === 'object' && only(ft.effect, OWN_KEYS)) {
+    const { effects: fx, name: n, duration, rest, untilTurn } = ft.effect
+    p.own = { ...(n ? { name: n } : {}), ...(duration !== undefined ? { duration } : {}), ...(rest ? { rest } : {}), ...(untilTurn ? { untilTurn } : {}), gives: givesOf(fx ?? [], []), kept: {} }
+  } else if (ft.effect !== undefined) kept.effect = ft.effect
+  if (typeof ft.applies === 'string' && !p.own) p.applies = ft.applies
+  else if (typeof ft.applies === 'string' && !ft.applies.startsWith('own_')) kept.applies = ft.applies
   if (Array.isArray(ft.takes) && ft.takes.every((x) => typeof x === 'string')) p.takes = [...ft.takes]
   else if (ft.takes !== undefined) kept.takes = ft.takes
   const t = ft.target === undefined ? [] : [ft.target].flat()
@@ -73,7 +85,11 @@ export function readParts(ft: Feature): { parts: ActionParts; effects: Effect[];
   ;(ft.effects ?? []).forEach((e, at) => {
     const r = e.resource as Record<string, unknown> | undefined
     if (!p.uses && r && only(e, ['resource']) && only(r, ['name', 'max', 'reset']) && typeof r.name === 'string' && (typeof r.max === 'string' || typeof r.max === 'number')) p.uses = { name: r.name, max: String(r.max), ...(r.reset !== undefined ? { reset: String(r.reset) } : {}), at }
-    else if (!p.attack && e.attack && only(e, ['attack']) && only(e.attack, ATTACK_KEYS)) p.attack = { def: { ...e.attack }, at }
+    else if (!p.attack && e.attack && only(e, ['attack']) && only(e.attack, ATTACK_KEYS)) p.attack = { def: modern({ ...e.attack }), at }
+    else if (!p.rider && e.rider && only(e, ['rider']) && only(e.rider, RIDER_KEYS) && (!e.rider.name || e.rider.name === ft.name) && (!e.rider.resource || e.rider.resource === p.uses?.name)) {
+      const { when, add, to, oncePerTurn, weapons } = e.rider
+      p.rider = { when, ...(add !== undefined ? { add } : {}), ...(to ? { to } : {}), ...(oncePerTurn ? { oncePerTurn } : {}), ...(weapons ? { weapons: [...weapons] } : {}), at }
+    }
     else effects.push(e)
   })
   return { parts: p, effects, kept }
@@ -88,7 +104,12 @@ export function writeParts(p: ActionParts, name: string, others: Effect[], kept:
     fields.use = { ...(p.roll?.trim() ? { roll: p.roll.trim() } : {}), ...(p.heal ? { heal: true } : {}), ...(p.spends ? { resource: p.spends } : {}), ...(p.label?.trim() ? { label: p.label.trim() } : {}) }
   } else if (kept.use !== undefined) fields.use = kept.use
   if (p.tempHp?.trim()) fields.tempHp = num(p.tempHp)
-  if (p.applies) fields.applies = p.applies
+  if (p.own) {
+    const fx = partsOf(p.own.gives).effects
+    fields.effect = { ...(p.own.name?.trim() ? { name: p.own.name.trim() } : {}), ...(p.own.duration ? { duration: p.own.duration } : {}), ...(p.own.rest ? { rest: p.own.rest } : {}), ...(p.own.untilTurn ? { untilTurn: true } : {}), ...(fx.length ? { effects: fx } : {}) }
+  } else if (kept.effect !== undefined) fields.effect = kept.effect
+  if (p.applies && !p.own) fields.applies = p.applies
+  else if (kept.applies !== undefined) fields.applies = kept.applies
   if (p.takes.length) fields.takes = p.takes
   else if (kept.takes !== undefined) fields.takes = kept.takes
   const t = p.target.map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined && v !== '' && v !== false).map(([k, v]) => [k, typeof v === 'string' && k !== 'label' ? num(v) : v])) as TargetUse)
@@ -97,13 +118,24 @@ export function writeParts(p: ActionParts, name: string, others: Effect[], kept:
   const effects = [...others]
   const put = (e: Effect, at?: number) => effects.splice(at === undefined ? effects.length : Math.min(at, effects.length), 0, e)
   const placed = [p.uses && { at: p.uses.at, e: { resource: { name: p.uses.name.trim() || name, max: num(p.uses.max || '1'), ...(p.uses.reset ? { reset: p.uses.reset } : {}) } } as Effect },
-    p.attack && { at: p.attack.at, e: { attack: clean(p.attack.def, name) } as Effect }].filter(Boolean) as { at?: number; e: Effect }[]
+    p.attack && { at: p.attack.at, e: { attack: clean(p.attack.def, name) } as Effect },
+    p.rider && { at: p.rider.at, e: { rider: { name, when: p.rider.when, ...(p.rider.add?.trim() ? { add: p.rider.add.trim() } : {}), ...(p.rider.to ? { to: p.rider.to } : {}),
+      ...(p.uses ? { resource: p.uses.name.trim() || name } : p.spends ? { resource: p.spends } : {}), ...(p.rider.oncePerTurn ? { oncePerTurn: true } : {}), ...(p.rider.weapons?.length ? { weapons: p.rider.weapons } : {}) } } as Effect }].filter(Boolean) as { at?: number; e: Effect }[]
   for (const x of placed.sort((a, b) => (a.at ?? 1e9) - (b.at ?? 1e9))) put(x.e, x.at)
   return { fields, effects }
 }
 
+/** the old way of writing a save, as notes, made into `save` */
+const ABILITY_NAMES: Record<string, string> = { Strength: 'str', Dexterity: 'dex', Constitution: 'con', Intelligence: 'int', Wisdom: 'wis', Charisma: 'cha' }
+function modern(a: AttackDef): AttackDef {
+  const m = a.damageOnly && a.notes?.match(SAVE_NOTE), ab = m && ABILITY_NAMES[m[2]]
+  if (!m || !ab) return a
+  const { damageOnly: _d, notes: _n, ...rest } = a, half = /^half damage on a success$/.test(m[3] ?? '')
+  return { ...rest, save: { ability: ab, dc: `8 + prof + ${m[1]}`, ...(half ? { half: true } : {}) }, ...(m[3] && !half ? { notes: m[3] } : {}) }
+}
+
 const clean = (a: AttackDef, name: string): AttackDef => {
-  const out = Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined && v !== '')) as unknown as AttackDef
+  const out = Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length))) as unknown as AttackDef
   if (!out.name) out.name = name
   if (typeof out.toHit === 'string') out.toHit = num(out.toHit)
   return out

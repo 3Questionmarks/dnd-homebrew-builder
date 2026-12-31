@@ -93,7 +93,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
     return res ? res.max - (char.resourcesUsed[res.name] ?? 0) : 0
   }
   const fits = (r: Rider, w: ComputedAttack) =>
-    (!r.weapons || r.weapons.some((p) => (p === 'ranged' ? w.ranged : w.properties?.includes(p)))) && (!r.ability || w.ability === r.ability)
+    (!r.weapons || r.weapons.some((p) => (p === 'ranged' ? w.ranged : p === 'melee' ? !w.ranged : w.properties?.includes(p)))) && (!r.ability || w.ability === r.ability)
   const why = (r: Rider, w: ComputedAttack) =>
     !fits(r, w) ? `Needs ${r.ability ? `a ${r.ability.toUpperCase()}-based attack` : (r.weapons ?? []).join(' or ') + ' weapon'}`
       : r.oncePerTurn && used[`rider:${r.name}`] ? 'Already used this turn'
