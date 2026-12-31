@@ -1,3 +1,4 @@
+import { GiveConditions } from '../GiveConditions'
 import { useState } from 'react'
 import type { Roller } from '../../App'
 import type { ComputedAttack } from '../../engine/compute'
@@ -35,6 +36,7 @@ export function DamageOnly({ a, char, comp, reg, roller, close }: Pick<TabProps,
   }
   return <>
     <div className="hot-line"><span>Critical hit</span><button className={`switch ${crit ? 'on' : ''}`} aria-pressed={crit} aria-label="Critical hit" onClick={() => setCrit(!crit)}><span /></button></div>
+    {a.conditions?.length ? <div className="row"><GiveConditions {...{ a, char, comp, reg, roller }} /></div> : null}
     <div className="row"><button className="hot-go" autoFocus onClick={go}>Roll damage</button><button onClick={close}>Cancel</button></div>
   </>
 }

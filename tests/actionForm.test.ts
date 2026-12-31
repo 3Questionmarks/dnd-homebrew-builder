@@ -71,3 +71,22 @@ describe('an action offered in the attack menu', () => {
     expect(comp.resources.find((x) => x.name === 'Fury')!.max).toBe(3)
   })
 })
+
+describe('dawn, damage types and conditions', () => {
+  it('uses that come back at dawn', async () => {
+    const { dawnUses } = await import('../src/engine/clock')
+    const c = { ...ch([{ resource: { name: 'Glow', max: 2, reset: 'dawn' } }, { resource: { name: 'Rage', max: 2, reset: 'long rest' } }]), resourcesUsed: { Glow: 2, Rage: 1 } }
+    expect(dawnUses(c as never, r).resourcesUsed).toEqual({ Rage: 1 })
+  })
+  it('dice the attack menu adds can have a damage type', () => {
+    const comp = compute(ch([{ rider: { name: 'Sear', when: 'hit', add: '1d6', type: 'fire', to: 'damage' } }]) as never, r)
+    expect(comp.riders.find((x) => x.name === 'Sear')!.add).toBe('1d6 fire')
+    const ft = { name: 'Sear', effects: [{ rider: { name: 'Sear', when: 'hit', add: '1d6', type: 'fire', to: 'damage' } }] }
+    expect(featureOf(actionOf(ft as never))).toEqual(ft)
+  })
+  it('an attack carries the conditions it gives', () => {
+    const a = atk({ save: { ability: 'dex' }, conditions: ['prone'] })
+    expect(a.conditions).toEqual(['condition:prone'])
+    expect(a.save).toBe(true)
+  })
+})

@@ -28,7 +28,7 @@ export interface ActionParts {
   /** the target was written as one, not a list */
   oneTarget?: boolean
   /** offered in the attack menu instead: before rolling, after a hit or after a miss, adding dice to the damage or the attack roll */
-  rider?: { when: 'before' | 'hit' | 'miss'; add?: string; to?: 'damage' | 'attack'; oncePerTurn?: boolean; weapons?: string[]; at?: number }
+  rider?: { when: 'before' | 'hit' | 'miss'; add?: string; type?: string; to?: 'damage' | 'attack'; oncePerTurn?: boolean; weapons?: string[]; at?: number }
   /** its own effect, which using it switches on: how long it lasts, and its modifiers */
   own?: { name?: string; duration?: number; rest?: 'ends' | 'outlasts'; untilTurn?: boolean; gives: Gives; kept: Record<string, unknown> }
 }
@@ -46,7 +46,7 @@ export const emptyParts = (): ActionParts => ({ takes: [], target: [] })
 export const emptyAction = (): ActionForm => ({ ...emptyParts(), action: 'action', name: '', description: '', short: '', gives: { mods: [], groups: [] }, rest: {} })
 
 const ATTACK_KEYS = ['name', 'ability', 'toHit', 'proficient', 'damage', 'damageType', 'damageOnly', 'addAbilityToDamage', 'range', 'notes', 'natural', 'kind', 'save', 'onHit', 'onMiss', 'onFail', 'onSave', 'conditions', 'longRange', 'area', 'martialArts']
-const RIDER_KEYS = ['name', 'when', 'add', 'to', 'resource', 'oncePerTurn', 'weapons']
+const RIDER_KEYS = ['name', 'when', 'add', 'type', 'to', 'resource', 'oncePerTurn', 'weapons']
 const OWN_KEYS = ['name', 'duration', 'rest', 'untilTurn', 'effects']
 const SAVE_NOTE = /^DC \{8 \+ prof \+ (\w+)\} (\w+) saving throw(?:, (.*))?$/
 const TARGET_KEYS = ['label', 'applies', 'effect', 'condition', 'proficient', 'heal', 'temp', 'targets', 'self', 'concentration', 'rounds', 'die']
@@ -87,8 +87,8 @@ export function readParts(ft: Feature): { parts: ActionParts; effects: Effect[];
     if (!p.uses && r && only(e, ['resource']) && only(r, ['name', 'max', 'reset']) && typeof r.name === 'string' && (typeof r.max === 'string' || typeof r.max === 'number')) p.uses = { name: r.name, max: String(r.max), ...(r.reset !== undefined ? { reset: String(r.reset) } : {}), at }
     else if (!p.attack && e.attack && only(e, ['attack']) && only(e.attack, ATTACK_KEYS)) p.attack = { def: modern({ ...e.attack }), at }
     else if (!p.rider && e.rider && only(e, ['rider']) && only(e.rider, RIDER_KEYS) && (!e.rider.name || e.rider.name === ft.name) && (!e.rider.resource || e.rider.resource === p.uses?.name)) {
-      const { when, add, to, oncePerTurn, weapons } = e.rider
-      p.rider = { when, ...(add !== undefined ? { add } : {}), ...(to ? { to } : {}), ...(oncePerTurn ? { oncePerTurn } : {}), ...(weapons ? { weapons: [...weapons] } : {}), at }
+      const { when, add, type, to, oncePerTurn, weapons } = e.rider
+      p.rider = { when, ...(add !== undefined ? { add } : {}), ...(type ? { type } : {}), ...(to ? { to } : {}), ...(oncePerTurn ? { oncePerTurn } : {}), ...(weapons ? { weapons: [...weapons] } : {}), at }
     }
     else effects.push(e)
   })
@@ -119,7 +119,7 @@ export function writeParts(p: ActionParts, name: string, others: Effect[], kept:
   const put = (e: Effect, at?: number) => effects.splice(at === undefined ? effects.length : Math.min(at, effects.length), 0, e)
   const placed = [p.uses && { at: p.uses.at, e: { resource: { name: p.uses.name.trim() || name, max: num(p.uses.max || '1'), ...(p.uses.reset ? { reset: p.uses.reset } : {}) } } as Effect },
     p.attack && { at: p.attack.at, e: { attack: clean(p.attack.def, name) } as Effect },
-    p.rider && { at: p.rider.at, e: { rider: { name, when: p.rider.when, ...(p.rider.add?.trim() ? { add: p.rider.add.trim() } : {}), ...(p.rider.to ? { to: p.rider.to } : {}),
+    p.rider && { at: p.rider.at, e: { rider: { name, when: p.rider.when, ...(p.rider.add?.trim() ? { add: p.rider.add.trim() } : {}), ...(p.rider.type && p.rider.to !== 'attack' ? { type: p.rider.type } : {}), ...(p.rider.to ? { to: p.rider.to } : {}),
       ...(p.uses ? { resource: p.uses.name.trim() || name } : p.spends ? { resource: p.spends } : {}), ...(p.rider.oncePerTurn ? { oncePerTurn: true } : {}), ...(p.rider.weapons?.length ? { weapons: p.rider.weapons } : {}) } } as Effect }].filter(Boolean) as { at?: number; e: Effect }[]
   for (const x of placed.sort((a, b) => (a.at ?? 1e9) - (b.at ?? 1e9))) put(x.e, x.at)
   return { fields, effects }
