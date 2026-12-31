@@ -32,7 +32,7 @@ export const FREE_PER: [FreeUses['per'], string][] = [['long', 'Long Rest'], ['s
 export const ownDef = (reg: Registry, s: OwnSpell): SpellDef | undefined => (s.custom ? { ...s.custom, id: `own_${s.id}` } : s.spell && Object.hasOwn(reg.spells, s.spell) ? reg.spells[s.spell] : undefined)
 export const ownKey = (id: string) => `own:${id}`
 /** The free uses of added spells, as limited uses with names of their own, by the spell's id. */
-export function freeUses(list: OwnSpell[], edits: SpellBook['edits'], reg: Registry, stat: (n: string) => number): { id: string; name: string; max: number; reset?: string; source: string }[] {
+export function freeUses(list: OwnSpell[], edits: SpellBook['edits'], reg: Registry, stat: (n: string) => number, formula?: (f: string) => number): { id: string; name: string; max: number; reset?: string; source: string }[] {
   const names = new Set<string>()
   return list.flatMap((s) => {
     if (!s.free) return []
@@ -40,7 +40,7 @@ export function freeUses(list: OwnSpell[], edits: SpellBook['edits'], reg: Regis
     let name = base
     for (let i = 2; names.has(name); i++) name = `${base} ${i}`
     names.add(name)
-    return [{ id: s.id, name, max: Math.max(0, by === 'number' ? Math.floor(n ?? 1) : by === 'prof' ? stat('prof') : Math.max(1, stat(by))), reset: FREE_RESET[per], source: s.from || 'Spells' }]
+    return [{ id: s.id, name, max: Math.max(0, by === 'number' ? Math.floor(typeof n === 'string' ? (formula ? formula(n) : +n || 1) : n ?? 1) : by === 'prof' ? stat('prof') : Math.max(1, stat(by))), reset: FREE_RESET[per], source: s.from || 'Spells' }]
   })
 }
 /** Change what has been added. Uses that were spent stay spent when a spell gets another name. */
@@ -118,6 +118,13 @@ export function itemNumbers(x: PowerOf): { dc?: number; hit?: number } {
   return { dc: dc === undefined ? undefined : +dc, hit: hit ? +(hit[1] ?? hit[2] ?? hit[3]) : undefined }
 }
 
+/** A spell as what gives it says: another casting time, its range changed */
+function givenWay(d: SpellDef, s: OwnSpell): SpellDef {
+  if (!s.time && !s.range) return d
+  const r = d.range?.match(/^(\d+)(\s*(?:feet|ft\.?|foot))/i), x = s.range
+  const feet = x && (r || x.set !== undefined) ? (x.set ?? (+r![1] + (x.add ?? 0)) * (x.times ?? 1)) : undefined
+  return { ...d, ...(s.time ? { time: s.time } : {}), ...(feet !== undefined ? { range: r ? d.range!.replace(r[0], `${Math.floor(feet)}${r[2]}`) : `${Math.floor(feet)} feet` } : {}) }
+}
 /** The modifiers that go for this spell (`spellBonus`): by its level, the ability it's cast with, its class, or the spell itself */
 type SpellMod = { label: string; how: 'add' | 'multiply' | 'setBase' | 'set'; set?: string; type?: string; dice?: string; amount: number }
 function bonusesFor(comp: Computed, s: Pick<MySpell, 'def' | 'cls' | 'ability'>, to: NonNullable<Effect['spellBonus']>['to']): SpellMod[] {
@@ -181,7 +188,7 @@ export function spellsOf(char: Character, comp: Computed, reg: Registry): MySpel
     const d = ownDef(reg, s), key = ownKey(s.id), edit = book.edits?.[key] ?? {}
     const mine = named(edit.ability ?? '') ? edit.ability : undefined, of = comp.casters.find((x) => x.own && x.id && x.id === s.cls)?.ability, says = mine ?? of ?? (named(s.ability ?? '') ? s.ability : undefined), ability = says ?? comp.spellAbility, free = comp.resources.find((r) => r.spell === s.id)
     const def = d ?? { id: s.spell ?? s.id, name: s.spell?.replace(/_/g, ' ').replace(/\b\w/g, (x) => x.toUpperCase()) ?? 'Spell', level: 0 }
-    return [{ key, def: edited(def, edit), bare: !d, edit, source: s.from ?? '', own: s, cls: s.cls, ability, level: def.level, free, dc: number('dc', says ?? '', s.cls, edit), hit: number('attack', says ?? '', s.cls, edit) }]
+    return [{ key, def: edited(givenWay(def, s), edit), bare: !d, edit, source: s.from ?? '', own: s, cls: s.cls, ability, level: Math.max(def.level, s.castAt ?? 0), free, dc: number('dc', says ?? '', s.cls, edit), hit: number('attack', says ?? '', s.cls, edit) }]
   })
   const items = comp.powers.filter((x) => x.p.spell && (x.works || x.on) && (!x.p.during || comp.powers.some((y) => y.uid === x.uid && y.p.id === x.p.during && y.on))).map((x): MySpell => {
     const key = `item:${x.uid}:${x.p.id}`, edit = book.edits?.[key] ?? {}, m = x.p.name.match(/^(.*?)(?: \((.*)\))?$/)!, at = m[2]?.match(/^level (\d)$/)?.[1], found = spellNamed(reg, m[1])

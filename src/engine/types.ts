@@ -213,11 +213,17 @@ export interface Choice {
   category?: string | string[]
   /** feats taken here don't need the DM's permission their prerequisite asks for (an Epic Boon at level 19) */
   skipsDm?: boolean
+  /** worked out: `choose: 0` was written, as many as they like */
+  unlimited?: boolean
   /** For from: spells — of these levels (0 = cantrips), schools, and class lists; and how the picked spells are cast */
   level?: number | number[]
   school?: string | string[]
   lists?: string[]
   spell?: Omit<GrantSpell, 'spell'>
+  /** and these, as the spell search has them: tag, type (of damage), attack, save, time, keep (concentration, ritual), condition */
+  facets?: Partial<Record<'tag' | 'type' | 'attack' | 'save' | 'time' | 'keep' | 'condition', string[]>>
+  /** no higher than this level: a formula, "max(1, int)" */
+  maxLevel?: Formula
   /** For from: abilities — the pick is the ability its feature's spells are cast with, not an increase */
   spellAbility?: boolean
   /** For from: options — the list it picks from ("fighting_style"), and */
@@ -1120,9 +1126,19 @@ export interface SpellEdit {
   note?: string
 }
 /** How many free uses: a number, the Proficiency Bonus ("prof") or an ability modifier (its id, at least 1). */
-export interface FreeUses { by: 'number' | 'prof' | string; n?: number; per: 'short' | 'long' | 'dawn' | 'never' }
+export interface FreeUses { by: 'number' | 'prof' | string; /** with by: number, how many: a number or a formula */ n?: Formula; per: 'short' | 'long' | 'dawn' | 'never' }
 /** A spell a feature gives, and how it's cast: with this ability, free uses, never with a slot, as a spell of a class. */
-export interface GrantSpell { spell: string; ability?: string; free?: FreeUses; noSlot?: boolean; cls?: string }
+export interface GrantSpell {
+  spell: string; ability?: string; free?: FreeUses; noSlot?: boolean; cls?: string
+  /** the level its free casts are cast at */
+  castAt?: number
+  /** another casting time ("1 bonus action") */
+  time?: string
+  /** its range in feet changed: set to a number, multiplied, or more added */
+  range?: { set?: number; times?: number; add?: number }
+  /** it counts against the spells the character can prepare */
+  prepared?: boolean
+}
 /** A spell added to a character by hand. */
 export interface OwnSpell {
   id: string
@@ -1140,6 +1156,10 @@ export interface OwnSpell {
   free?: FreeUses
   /** a feature gives it: it isn't removed or changed here */
   given?: boolean
+  castAt?: number
+  time?: string
+  range?: GrantSpell['range']
+  prepared?: boolean
 }
 export interface SpellBook {
   list?: OwnSpell[]

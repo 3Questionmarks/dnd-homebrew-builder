@@ -947,13 +947,13 @@ function FeatureList(props: TabProps) {
                   {short && <small className="feat-pick">{short}</small>}
                   {chs.map((c) => {
                     const n = c.choice.choose ?? 1, picked = c.selected.map((x) => optName(c, x))
-                    return <small key={c.key} className={`feat-pick ${picked.length < n ? 'todo' : ''}`}>{picked.length ? picked.join(', ') : `${n} to choose`}</small>
+                    return <small key={c.key} className={`feat-pick ${picked.length < n && !c.choice.unlimited ? 'todo' : ''}`}>{picked.length ? picked.join(', ') : c.choice.unlimited ? 'Any to choose' : `${n} to choose`}</small>
                   })}
                   {f.feature.level ? <small className="muted">Level {f.feature.level}</small> : null}
                 </summary>
                 {text.short.length > 0 && <div className="feat-desc"><PartsText parts={text.short} />{text.more && <button className="small feat-more" onClick={() => setWhole(f)}>Full text</button>}</div>}
                 {chs.map((c) => {
-                  const fixed = !c.choice.allowDuplicates && c.options.length > 0 && c.options.length <= (c.choice.choose ?? 1)
+                  const fixed = !c.choice.allowDuplicates && !c.choice.unlimited && c.options.length > 0 && c.options.length <= (c.choice.choose ?? 1)
                   return (
                     <div key={c.key} className="feat-choice">
                       <div className="feat-choice-head">

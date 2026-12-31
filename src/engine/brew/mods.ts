@@ -41,6 +41,9 @@ export interface Mod {
   cname?: string
   /** a choice of feats or tools: only these ids (the categories are `from`) */
   ids?: string[]
+  /** a choice of spells: the spell search's filters, and the highest level as a formula */
+  facets?: Record<string, string[]>
+  maxLevel?: string
   /** the categories were written as a list */
   catList?: boolean
   /** a choice of spells: of these levels and schools (`from` is the class lists), and whether each was written as a list; for a key of some spell levels (`slots.L`, `damage.spell.L`), those levels */
@@ -132,7 +135,7 @@ const CHOOSE: Partial<Record<ModType, { from: string; base: string; name: string
 }
 /** a choice from a list of options: what it leaves out and who it picks as, kept in `obj` */
 const LIST_KEYS = ['exclude', 'tags', 'as']
-const GRANT_KEYS = ['ability', 'free', 'noSlot', 'cls']
+const GRANT_KEYS = ['ability', 'free', 'noSlot', 'cls', 'castAt', 'time', 'range', 'prepared']
 export const isChoice = (t: ModType) => t in CHOOSE
 
 let groupCount = 0
@@ -203,7 +206,12 @@ function effectMods(e: Effect, g: number): Mod[] {
       row({ type: k as ModType, sub: '', value: '', obj })
     } else if (k === 'spells') {
       if (!Array.isArray(v) || !v.every((x) => x && typeof x === 'object' && typeof x.spell === 'string' && Object.keys(x).every((y) => y === 'spell' || GRANT_KEYS.includes(y)))) return raw()
-      for (const { spell, ...how } of v as { spell: string }[]) row({ type: 'spell', sub: spell, value: '', obj: how })
+      let last: Mod | undefined
+      for (const { spell, ...how } of v as { spell: string }[]) {
+        if (last && JSON.stringify(last.obj) === JSON.stringify(how)) { last.ids = [...last.ids!, spell]; continue }
+        row({ type: 'spell', sub: spell, value: '', obj: how, ids: [spell] })
+        last = out.at(-1)
+      }
     } else if (k === 'spellAbility' && typeof v === 'string') row({ type: 'spellAbility', sub: v, value: '' })
     else if ((FLAGS as readonly string[]).includes(k) && v === true) row({ type: 'flag', sub: k, value: '' })
     // the older ways of saying these
@@ -226,7 +234,7 @@ function choiceMod(c: Choice): Mod | undefined {
   if (!type || c.options) return
   const keys: Record<string, string[]> = {
     chooseScore: ['amount', 'filter', 'allowDuplicates'], chooseSkill: ['grant', 'filter'], chooseLanguage: ['filter'], chooseFeat: ['category', 'skipsDm', 'filter'], chooseTool: ['category', 'filter'],
-    chooseSpell: ['level', 'school', 'lists', 'filter', 'spell'], chooseSpellAbility: ['filter', 'spellAbility'], chooseOption: ['list', 'filter', ...LIST_KEYS],
+    chooseSpell: ['level', 'school', 'lists', 'filter', 'spell', 'facets', 'maxLevel', 'levels', 'levelsBy'], chooseSpellAbility: ['filter', 'spellAbility'], chooseOption: ['list', 'filter', ...LIST_KEYS],
   }
   if (!Object.keys(c).every((k) => ['id', 'name', 'from', 'choose', ...keys[type]].includes(k))) return
   if (type === 'chooseSpell') {
@@ -234,7 +242,9 @@ function choiceMod(c: Choice): Mod | undefined {
     if (!lv.every((x) => typeof x === 'number') || !strings(sc) || (c.lists !== undefined && !strings(c.lists)) || (c.filter !== undefined && !strings(c.filter)) || (c.choose !== undefined && typeof c.choose !== 'number')) return
     if (c.spell !== undefined && (typeof c.spell !== 'object' || !Object.keys(c.spell).every((k) => GRANT_KEYS.includes(k)))) return
     return { type, sub: '', value: '', cid: c.id, ...(c.name !== undefined ? { cname: c.name } : {}), ...(c.choose !== undefined ? { count: c.choose } : {}),
-      from: c.lists ?? [], levels: lv, schools: sc, ...(c.filter ? { ids: c.filter } : {}), obj: { ...c.spell }, lists: { level: Array.isArray(c.level), school: Array.isArray(c.school) } }
+      from: c.lists ?? [], levels: lv, schools: sc, ...(c.filter ? { ids: c.filter } : {}), obj: { ...c.spell }, lists: { level: Array.isArray(c.level), school: Array.isArray(c.school) },
+      ...(c.facets ? { facets: structuredClone(c.facets) as Record<string, string[]> } : {}), ...(c.maxLevel !== undefined ? { maxLevel: String(c.maxLevel) } : {}),
+      ...(Array.isArray(c.levels) ? { unlock: c.levels } : {}), ...(c.levelsBy ? { unlockBy: c.levelsBy } : {}) }
   }
   if (type === 'chooseOption') {
     if (typeof c.list !== 'string' || (c.filter !== undefined && !strings(c.filter)) || (c.choose !== undefined && typeof c.choose !== 'number')
@@ -317,6 +327,9 @@ export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]
         if (m.from?.length) c.lists = m.from
         if (m.ids?.length) c.filter = m.ids
         if (m.obj && Object.keys(tidy(m.obj)).length) c.spell = tidy(m.obj)
+        const f = Object.fromEntries(Object.entries(m.facets ?? {}).filter(([, v]) => v?.length))
+        if (Object.keys(f).length) c.facets = f
+        if (m.maxLevel?.trim()) c.maxLevel = num(m.maxLevel)
       } else if (m.type === 'chooseOption') {
         c.list = m.sub
         if (m.ids?.length) c.filter = m.ids
@@ -355,7 +368,7 @@ export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]
     } else if (OBJECTS[m.type]) {
       if (m.obj) { const o = tidy(m.obj); if (m.type === 'spellBonus' && Array.isArray(o.levels)) o.levels = o.levels.map(Number); if (m.type === 'spellBonus') { if (o.to === 'time') { delete o.add; delete o.how; delete o.type } else delete o.set } into(m, m.type)[m.type] = o }
     }
-    else if (m.type === 'spell') { if (m.sub) { const e = into(m, 'spells'); e.spells = [...((e.spells as unknown[]) ?? []), { spell: m.sub, ...tidy(m.obj ?? {}) }] } }
+    else if (m.type === 'spell') { const ids = m.ids?.length ? m.ids : m.sub ? [m.sub] : []; if (ids.length) { const e = into(m, 'spells'); e.spells = [...((e.spells as unknown[]) ?? []), ...ids.map((spell) => ({ spell, ...tidy(m.obj ?? {}) }))] } }
     else if (m.type === 'spellAbility') { if (m.sub) into(m, 'spellAbility').spellAbility = m.sub }
     else if (m.type === 'flag') { if (m.sub) into(m, m.sub)[m.sub] = true }
     else if (m.type === 'value') { if (m.sub && m.value.trim()) into(m, m.sub)[m.sub] = num(m.value) }

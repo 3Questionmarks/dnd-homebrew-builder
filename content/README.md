@@ -122,8 +122,12 @@ choices:
   - id: feat
     from: feats
     category: [origin, general] # feats only: one category or a list
-    # from: spells — level: 0 or [0, 1], school, lists: [wizard], and how the picked ones are cast:
-    #   spell: { ability: int, free: { by: number, n: 1, per: long }, noSlot: true, cls: wizard }
+    # from: spells — level: 0 or [0, 1], school, lists: [wizard], maxLevel: "max(1, int)" (a formula),
+    #   facets: { tag: [damage], type: [fire], attack: [ranged], save: [dex], time: [bonus], keep: [ritual, concentration], condition: [prone] },
+    #   choose: 0 for as many as they like (otherwise one spell that fits is given), and how the picked ones are cast:
+    #   spell: { ability: int, free: { by: number, n: "prof + 1", per: long }, castAt: 3, noSlot: true, cls: wizard,
+    #            time: 1 bonus action, range: { set: 300 } or { times: 2 } or { add: 30 }, prepared: true }
+    #   the same goes for a spell given in effects: spells: [{ spell: fire_bolt, range: { times: 2 } }]
     # from: abilities with spellAbility: true — the pick is the ability the feature's spells are cast with
     skipsDm: true               # feats only: no DM's permission needed for those whose prerequisite asks for it (an Epic Boon at level 19)
 ```

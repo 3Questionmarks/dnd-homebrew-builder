@@ -5,10 +5,13 @@ import { emptyFeat, emptyOption, featFile, featForm, featOf, featSiteFile, prere
 import { compute } from '../../engine/compute'
 import { buildRegistry, slug, type LocalFile } from '../../engine/loader'
 import type { FeatDef, Registry } from '../../engine/types'
+import type { Mod } from '../../engine/brew/mods'
 import { optionLists, takerName, takers } from '../../engine/optionLists'
 import { download, newCharacter } from '../../state'
 import { FeatDetail } from '../FeatPicker'
 import { ModTable, Options } from './Mods'
+import { SpellGrants } from './SpellGrants'
+import { SPELL_TYPES } from './spellMenu'
 import { ScaleEditor, ScalesCtx } from './Values'
 import { Actions, KINDS, UseFields } from './Actions'
 import { Chips, Field, Section, Segments, TextBox } from './parts'
@@ -101,6 +104,10 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, opt
         <ModTable mods={f.gives.mods} onChange={(mods) => up({ gives: { ...f.gives, mods } })} reg={reg} />
       </Section>
 
+      <Section title="Spells" sub={spellsSub(f.gives.mods, reg)}>
+        <SpellGrants mods={f.gives.mods} onChange={(mods) => up({ gives: { ...f.gives, mods } })} reg={reg} />
+      </Section>
+
       <Section title="Choices" sub="The player picks from named options, each with its own modifiers and actions">
         <Options groups={f.gives.groups} onChange={(groups) => up({ gives: { ...f.gives, groups } })} reg={reg} />
       </Section>
@@ -135,4 +142,10 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, opt
       </div>
     </aside>
   </div></ScalesCtx.Provider>
+}
+
+/** what the Spells section gives, in a few words */
+function spellsSub(mods: Mod[], reg: Registry): string {
+  const out = mods.filter((m) => SPELL_TYPES.includes(m.type)).map((m) => m.type === 'chooseSpell' ? `${m.count === 0 ? 'Any number' : m.count ?? 1} to choose` : (m.ids ?? [m.sub]).map((id) => reg.spells[id]?.name ?? id).join(', '))
+  return out.filter(Boolean).join('; ') || 'Spells it gives, or lets the player choose'
 }
