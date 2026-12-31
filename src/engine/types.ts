@@ -102,7 +102,7 @@ export interface Effect {
    * when: before = decide before rolling; hit = after you hit (adds to damage); miss = after you miss (adds to the attack roll)
    * add: dice/number to add; resource: spends one use; oncePerTurn; weapons: only with weapons that have one of these properties (or 'ranged')
    */
-  rider?: { name: string; when: 'before' | 'hit' | 'miss'; add?: string; /** the damage type of what it adds */ type?: string; to?: 'damage' | 'attack'; resource?: string; oncePerTurn?: boolean; weapons?: string[]; ability?: string; note?: string }
+  rider?: { name: string; when: 'before' | 'hit' | 'miss'; add?: string; /** the damage type of what it adds */ type?: string; to?: 'damage' | 'attack'; resource?: string; oncePerTurn?: boolean; weapons?: string[]; ability?: string; note?: string; /** what using it takes: a Bonus Action, a Reaction */ takes?: 'action' | 'bonus' | 'reaction' }
   /**
    * Something that lowers damage you take, offered in the damage menu (Evasion, Uncanny Dodge, Parry).
    * from: only an attack's or a save's damage; save: only these saves; types: only these damage types

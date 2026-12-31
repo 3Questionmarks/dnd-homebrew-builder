@@ -1,4 +1,5 @@
 // What using a feature does, and a feat's other features as actions. engine/brew/actions.ts makes them into the content's keys.
+import { useMemo } from 'react'
 import { SpellGrants } from './SpellGrants'
 import { AddMenu } from './AddMenu'
 import { emptyAction, type ActionForm, type ActionKind, type ActionParts } from '../../engine/brew/actions'
@@ -9,8 +10,8 @@ import { Chips, Field, Segments, TextBox } from './parts'
 import { ValueBox } from './Values'
 import { DAMAGE_TYPES } from '../../engine/dice'
 
-/** What it's used as: an action of some kind, offered in the attack menu, or neither */
-export const KINDS: [ActionKind | '' | 'attack', string][] = [['action', 'Action'], ['bonus', 'Bonus Action'], ['reaction', 'Reaction'], ['other', 'Part of something else'], ['attack', 'In the attack menu'], ['', 'Not an action']]
+/** What using it takes: 'other' is used without one (Reckless Attack, Cunning Strike), '' is never used, only had */
+export const KINDS: [ActionKind | '' | 'with', string][] = [['action', 'An Action'], ['bonus', 'A Bonus Action'], ['reaction', 'A Reaction'], ['other', 'No action (special)'], ['with', 'Adds to another action'], ['', 'Nothing: always on']]
 type Part = 'attack' | 'roll' | 'temp' | 'applies' | 'target' | 'takes'
 const PARTS: [Part, string][] = [['attack', 'An attack or saving throw'], ['roll', 'A roll, or healing'], ['temp', 'Temporary Hit Points'], ['applies', 'An effect on you'], ['target', 'Something for others'], ['takes', 'Actions it lets you take']]
 
@@ -28,23 +29,30 @@ export function UseFields({ p, set, reg, name }: { p: ActionParts; set: (p: Acti
     if (k === 'attack') set({ ...p, attack: on ? { def: { name, damage: '1d6', damageType: 'bludgeoning' } } : undefined })
     if (k === 'target') set({ ...p, target: on ? [{ effect: '' }] : [] })
   }
-  const usedAs = p.rider ? 'attack' : p.action ?? ''
-  const setUsedAs = (v: string) => set({ ...p, action: v === 'attack' || !v ? undefined : v as ActionKind, rider: v === 'attack' ? p.rider ?? { when: 'hit', add: '1d6', to: 'damage' } : undefined })
+  const usedAs = p.with !== undefined ? 'with' : p.action ?? (p.rider ? 'other' : '')
+  const setUsedAs = (v: string) => set({ ...p, action: (v && v !== 'with' ? v : undefined) as ActionKind | undefined, rider: v && v !== 'with' ? p.rider : undefined, with: v === 'with' ? p.with ?? '' : undefined })
+  const spendable = useMemo(() => usesIn(reg), [reg]), addable = useMemo(() => actionsIn(reg), [reg])
   const card = (k: Part, title: string, body: React.ReactNode) => has[k] && <article className="brew-part" key={k}>
     <header className="brew-row"><h5>{title}</h5><span className="spacer" /><button type="button" className="linkish danger" aria-label={`Remove ${title}`} title="Remove" onClick={() => toggle(k, false)}>✕</button></header>{body}</article>
   const adding = PARTS.filter(([k]) => !has[k])
   return <div className="brew-act">
-    <Field label="Used as" wide><Segments label="Used as" value={usedAs} options={KINDS} onChange={setUsedAs} /></Field>
+    <Field label="Using it takes" wide><Segments label="Using it takes" value={usedAs} options={KINDS} onChange={setUsedAs} /></Field>
+    {usedAs === 'with' && <Field label="Adds to"><select value={p.with ?? ''} onChange={(e) => set({ ...p, with: e.target.value })}>
+      {!addable.some(([n]) => n === p.with) && <option value={p.with ?? ''}>{p.with || 'Choose…'}</option>}
+      {[...new Set(addable.map(([, g]) => g))].map((g) => <optgroup key={g} label={g}>{addable.filter(([, x]) => x === g).map(([n]) => <option key={n} value={n}>{n}</option>)}</optgroup>)}</select></Field>}
+    {usedAs && usedAs !== 'with' && <label className="brew-check"><input type="checkbox" checked={!!p.rider} onChange={(e) => set({ ...p, rider: e.target.checked ? { when: 'hit', add: '1d6', to: 'damage' } : undefined, ...(e.target.checked && !p.action ? { action: 'other' as ActionKind } : {}) })} /> Used from the attack menu, while making an attack</label>}
     {p.rider && <RiderFields r={p.rider} set={(rider) => set({ ...p, rider })} reg={reg} />}
     <div className="brew-row">
-      <Field label="Uses"><Segments label="Uses" value={uses} options={[['none', 'Unlimited'], ['own', 'Its own'], ['other', "Another feature's"]]}
+      <Field label="Uses"><Segments label="Uses" value={uses} options={[['none', 'Unlimited'], ['own', 'Limited'], ['other', "Another feature's"]]}
         onChange={(v) => set({ ...p, uses: v === 'own' ? p.uses ?? { name, max: 'prof', reset: 'long rest' } : undefined, spends: v === 'other' ? p.spends ?? '' : undefined })} /></Field>
       {p.uses && <>
         <Field label="How many"><ValueBox value={p.uses.max} reg={reg} onChange={(v) => set({ ...p, uses: { ...p.uses!, max: v } })} /></Field>
         <Field label="Back on"><select value={p.uses.reset ?? ''} onChange={(e) => set({ ...p, uses: { ...p.uses!, reset: e.target.value || undefined } })}>
           {[['long rest', 'Long Rest'], ['short rest', 'Short or Long Rest'], ['dawn', 'Dawn'], ...(p.uses.reset && !['long rest', 'short rest', 'dawn'].includes(p.uses.reset) ? [[p.uses.reset, p.uses.reset]] : []), ['', 'Never']].map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></Field>
         <Field label="Counted as"><input value={p.uses.name} placeholder={name} onChange={(e) => set({ ...p, uses: { ...p.uses!, name: e.target.value } })} /></Field></>}
-      {uses === 'other' && <Field label="Spends a use of"><input value={p.spends ?? ''} placeholder="e.g. Channel Divinity" onChange={(e) => set({ ...p, spends: e.target.value })} /></Field>}
+      {uses === 'other' && <Field label="Spends one of"><select value={p.spends ?? ''} onChange={(e) => set({ ...p, spends: e.target.value })}>
+        {!spendable.some(([n]) => n === p.spends) && <option value={p.spends ?? ''}>{p.spends || 'Choose…'}</option>}
+        {[...new Set(spendable.map(([, g]) => g))].map((g) => <optgroup key={g} label={g}>{spendable.filter(([, x]) => x === g).map(([n]) => <option key={n} value={n}>{n}</option>)}</optgroup>)}</select></Field>}
     </div>
 
     {card('attack', 'Attack or saving throw', p.attack && <AttackFields a={p.attack.def} set={(def) => set({ ...p, attack: { ...p.attack, def } })} reg={reg} />)}
@@ -86,7 +94,39 @@ function OwnEffect({ o, set, reg, name }: { o: NonNullable<ActionParts['own']>; 
   </>
 }
 
-const WEAPONS: [string, string][] = [['melee', 'Melee'], ['ranged', 'Ranged'], ['finesse', 'Finesse'], ['light', 'Light'], ['heavy', 'Heavy'], ['thrown', 'Thrown'], ['two-handed', 'Two-Handed'], ['versatile', 'Versatile']]
+const WEAPONS: [string, string][] = [['melee', 'Melee'], ['ranged', 'Ranged'], ['ammunition', 'Ammunition'], ['finesse', 'Finesse'], ['heavy', 'Heavy'], ['light', 'Light'], ['loading', 'Loading'], ['reach', 'Reach'], ['thrown', 'Thrown'], ['two-handed', 'Two-Handed'], ['versatile', 'Versatile']]
+
+/** the features with an action of some kind, which another can add to */
+function actionsIn(reg: Registry): [string, string][] {
+  const out = new Map<string, string>()
+  const walk = (x: unknown, group: string): void => {
+    if (Array.isArray(x)) { for (const y of x) walk(y, group); return }
+    if (!x || typeof x !== 'object') return
+    const f = x as { name?: unknown; action?: unknown }
+    if (typeof f.name === 'string' && typeof f.action === 'string' && !out.has(f.name)) out.set(f.name, group)
+    for (const v of Object.values(x)) walk(v, group)
+  }
+  for (const [k, g] of [['classes', 'Classes'], ['subclasses', 'Subclasses'], ['species', 'Species'], ['backgrounds', 'Backgrounds'], ['feats', 'Feats'], ['options', 'Options']] as const)
+    for (const d of Object.values(reg[k])) walk(d, g)
+  return [...out].sort((a, b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]))
+}
+
+/** the limited uses a feature can spend: spell slots, and every one the app's and the homebrew's features have */
+function usesIn(reg: Registry): [string, string][] {
+  const out = new Map<string, string>()
+  for (let l = 1; l <= 9; l++) out.set(`Level ${l} Spell Slots`, 'Spell slots')
+  const walk = (x: unknown, group: string): void => {
+    if (Array.isArray(x)) { for (const y of x) walk(y, group); return }
+    if (!x || typeof x !== 'object') return
+    const r = (x as { resource?: { name?: unknown } }).resource
+    if (r && typeof r === 'object' && typeof r.name === 'string' && !out.has(r.name)) out.set(r.name, group)
+    for (const v of Object.values(x)) walk(v, group)
+  }
+  for (const [k, g] of [['classes', 'Classes'], ['subclasses', 'Subclasses'], ['species', 'Species'], ['backgrounds', 'Backgrounds'], ['feats', 'Feats'], ['options', 'Options'], ['items', 'Items']] as const)
+    for (const d of Object.values(reg[k])) walk(d, g)
+  const rank = (g: string) => (g === 'Spell slots' ? '' : g)
+  return [...out].sort((a, b) => rank(a[1]).localeCompare(rank(b[1])) || a[0].localeCompare(b[0], undefined, { numeric: true }))
+}
 /** offered in the attack menu: when, and what it adds */
 function RiderFields({ r, set, reg }: { r: NonNullable<ActionParts['rider']>; set: (r: NonNullable<ActionParts['rider']>) => void; reg: Registry }) {
   return <div className="brew-rider">

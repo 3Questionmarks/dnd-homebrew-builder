@@ -153,7 +153,7 @@ function spellsSub(mods: Mod[], reg: Registry): string {
 }
 
 /** whether the feat itself does anything when used */
-const acts = (p: ActionParts) => !!(p.action || p.uses || p.spends !== undefined || p.roll !== undefined || p.tempHp !== undefined || p.applies || p.own || p.takes.length || p.attack || p.target.length || p.rider)
+const acts = (p: ActionParts) => !!(p.with !== undefined || p.action || p.uses || p.spends !== undefined || p.roll !== undefined || p.tempHp !== undefined || p.applies || p.own || p.takes.length || p.attack || p.target.length || p.rider)
 
 /** The feat itself as an action, as some are written: given a name or text of its own, it becomes an action of its own */
 function MainAction({ p, feat, set, split, remove, reg }: { p: ActionParts; feat: string; set: (p: ActionParts) => void; split: (name: string, description: string) => void; remove: () => void; reg: Registry }) {
