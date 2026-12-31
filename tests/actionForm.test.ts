@@ -90,3 +90,22 @@ describe('dawn, damage types and conditions', () => {
     expect(a.save).toBe(true)
   })
 })
+
+describe('attack menu actions that take a Bonus Action', () => {
+  it('keeps what using it takes on the rider, and what it spends', () => {
+    const ft = { name: 'Thunder Strike', use: { resource: 'Level 1 Spell Slots' }, effects: [{ rider: { name: 'Thunder Strike', when: 'hit', add: '1d6', to: 'damage', resource: 'Level 1 Spell Slots', weapons: ['loading'], takes: 'bonus' } }] }
+    const a = actionOf(ft as never)
+    expect(a.action).toBe('bonus')
+    expect(a.spends).toBe('Level 1 Spell Slots')
+    expect(featureOf(a)).toEqual(ft)
+  })
+})
+
+describe('adding to another action', () => {
+  it('reads and writes what it adds to', () => {
+    const ft = { name: 'Quick Step', trigger: { on: 'use', of: 'Second Wind' }, effect: { duration: 'turn' } }
+    const a = actionOf(ft as never)
+    expect(a.with).toBe('Second Wind')
+    expect(featureOf(a)).toEqual(ft)
+  })
+})

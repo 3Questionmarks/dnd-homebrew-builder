@@ -13,7 +13,7 @@ import { findOut } from '../online/party'
 import { against, attackHits, beforeText, foesOf, hitOptions, isBefore, isPress, withShot, type HitOption } from '../engine/hits'
 import { flip, takeHitExtra } from './hitExtra'
 import { put, useGear } from './useGear'
-import { takeAttack } from '../engine/actions'
+import { slotLeft, spendSlot, takeAttack } from '../engine/actions'
 import { DiceDetail, RollTotal, SplitTotals } from './DiceDetail'
 import type { RollMode } from '../engine/dice'
 import { ItemText } from './ItemText'
@@ -35,6 +35,8 @@ const lines = (d: string) => { const ls = d.split('\n'); return ls.length > 1 ? 
 const on20 = (h: HitOption) => (h.on20 === 20 ? 'A 20' : `${h.on20} or higher`)
 /** " (+2d10 radiant, DC 15 Wisdom save or Prone)" */
 const hitWords = (h: HitOption) => { const t = [h.dice && `+${h.dice}`, h.save].filter(Boolean).join(', '); return t && ` (${t})` }
+
+const KIND_NAME = { action: 'Action', bonus: 'Bonus Action', reaction: 'Reaction' } as const
 
 /** The piece that's fired, as what it really is if it only looked like that. */
 export const trueShot = async <T extends Shot | undefined>(reg: Registry, comp: Computed, s: T): Promise<T | Shot> => {
@@ -98,8 +100,9 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   const why = (r: Rider, w: ComputedAttack) =>
     !fits(r, w) ? `Needs ${r.ability ? `a ${r.ability.toUpperCase()}-based attack` : (r.weapons ?? []).join(' or ') + ' weapon'}`
       : r.oncePerTurn && used[`rider:${r.name}`] ? 'Already used this turn'
-      : left(r) <= 0 ? `No ${r.resource} left` : ''
-  const spend = (rs: Rider[]) => update((c) => {
+      : left(r) <= 0 ? `No ${r.resource} left` : r.takes && !slotLeft(char, comp, r.takes) ? `No ${KIND_NAME[r.takes]} left` : ''
+  const spend = (rs: Rider[]) => update((c0) => {
+    const c = rs.reduce((n, r) => (r.takes ? spendSlot(n, comp, r.takes) : n), c0)
     const ru = { ...c.resourcesUsed }, tu = { ...(c.turnUsed ?? {}) }
     for (const r of rs) {
       if (r.resource) ru[r.resource] = (ru[r.resource] ?? 0) + 1
@@ -322,7 +325,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
                   <input type="checkbox" disabled={!!no} checked={chosen.has(r.name) && !no}
                     onChange={(e) => setChosen((s) => { const n = new Set(s); if (e.target.checked) n.add(r.name); else n.delete(r.name); return n })} />
                   <span><strong>{r.name}</strong> {r.add && <span className="muted">+{r.add}</span>}
-                    <small className="muted block">{no || [r.note, r.resource && `uses 1 of ${r.resource} (${left(r)} left)`, r.oncePerTurn && 'once per turn'].filter(Boolean).join(' · ')}</small></span>
+                    <small className="muted block">{no || [r.note, r.takes && `takes a ${KIND_NAME[r.takes]}`, r.resource && `uses 1 of ${r.resource} (${left(r)} left)`, r.oncePerTurn && 'once per turn'].filter(Boolean).join(' · ')}</small></span>
                 </label>
               )
             })}

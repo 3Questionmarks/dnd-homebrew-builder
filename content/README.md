@@ -57,7 +57,7 @@ effects:
     #   save: { ability: dex, dc: "8 + prof + con", half: true } instead of an attack roll; without dc: spell save DC, or 8 + prof + `ability` (else Con)
     #   conditions: [prone] (a hit or a failed save gives them), onHit / onMiss / onFail / onSave: words, longRange: 120 ft.,
     #   area: { shape: cone, size: 15 }, martialArts: true (Martial Arts die, better of Str and Dex)
-  - rider: { name: Searing Hit, when: hit, add: 1d6, type: fire, to: damage, resource: Searing Hit, oncePerTurn: true, weapons: [melee] }  # offered in the attack menu: before, hit or miss
+  - rider: { name: Searing Hit, when: hit, add: 1d6, type: fire, to: damage, resource: Searing Hit, oncePerTurn: true, weapons: [melee], takes: bonus }  # offered in the attack menu: before, hit or miss; takes: what picking it there spends
   - lessDamage: { from: attack, halve: true, reaction: true }   # offered in the damage menu; see below
   - saveWhen: { advantage: "to avoid or end the [c]Poisoned[/c] condition" }   # or `disadvantage`: on saves against some things, listed under Saving throws
   - note: "You can breathe underwater"   # reminder on the sheet, may contain {formula}
@@ -611,6 +611,7 @@ features:
   - name: Rage
     action: bonus                  # listed under Bonus Actions on the sheet (action | bonus | reaction | other)
     applies: raging                # the Use button switches on this effect (rules.yaml `effects:`)
+    # trigger: { on: use, of: Second Wind }  # instead: adds to another action; its effect and Temp HP come with that one (Tactical Shift)
     # or its own: effect: { duration: 10, effects: [{ add: { ac: 5 } }] } — added to the effects, and switched on by using it
     tempHp: "level"                # optional: temp HP gained on use (follows the temp HP rule)
     description: "You can enter your Rage {rages|the number of times shown in the Rages column|# times}."

@@ -9,6 +9,8 @@ export type ActionKind = 'action' | 'bonus' | 'reaction' | 'other'
 /** What using it does. */
 export interface ActionParts {
   action?: ActionKind
+  /** it adds to another feature's action instead: what it does happens when that one is used (Tactical Shift with Second Wind) */
+  with?: string
   /** its own limited uses: a resource named for it, where it was among its effects */
   uses?: { name: string; max: string; reset?: string; at?: number }
   /** a Use button: rolls this, heals by it, spends a use of another feature's (`spends`) */
@@ -46,13 +48,13 @@ export const emptyParts = (): ActionParts => ({ takes: [], target: [] })
 export const emptyAction = (): ActionForm => ({ ...emptyParts(), action: 'action', name: '', description: '', short: '', gives: { mods: [], groups: [] }, rest: {} })
 
 const ATTACK_KEYS = ['name', 'ability', 'toHit', 'proficient', 'damage', 'damageType', 'damageOnly', 'addAbilityToDamage', 'range', 'notes', 'natural', 'kind', 'save', 'onHit', 'onMiss', 'onFail', 'onSave', 'conditions', 'longRange', 'area', 'martialArts']
-const RIDER_KEYS = ['name', 'when', 'add', 'type', 'to', 'resource', 'oncePerTurn', 'weapons']
+const RIDER_KEYS = ['name', 'when', 'add', 'type', 'to', 'resource', 'oncePerTurn', 'weapons', 'takes']
 const OWN_KEYS = ['name', 'duration', 'rest', 'untilTurn', 'effects']
 const SAVE_NOTE = /^DC \{8 \+ prof \+ (\w+)\} (\w+) saving throw(?:, (.*))?$/
 const TARGET_KEYS = ['label', 'applies', 'effect', 'condition', 'proficient', 'heal', 'temp', 'targets', 'self', 'concentration', 'rounds', 'die']
 const USE_KEYS = ['roll', 'heal', 'resource', 'label']
 /** the feature's keys an action is made of */
-export const PART_KEYS = ['action', 'use', 'tempHp', 'applies', 'takes', 'target', 'effect']
+export const PART_KEYS = ['action', 'use', 'tempHp', 'applies', 'takes', 'target', 'effect', 'trigger']
 
 const str = (v: unknown) => (v === undefined ? undefined : String(v))
 const num = (v: string) => (/^-?\d+$/.test(v.trim()) ? +v : v.trim())
@@ -63,6 +65,9 @@ export function readParts(ft: Feature): { parts: ActionParts; effects: Effect[];
   const p = emptyParts(), kept: Record<string, unknown> = {}
   if (['action', 'bonus', 'reaction', 'other'].includes(String(ft.action))) p.action = ft.action
   else if (ft.action !== undefined) kept.action = ft.action
+  const tr = ft.trigger as Record<string, unknown> | undefined
+  if (tr && tr.on === 'use' && typeof tr.of === 'string' && only(tr, ['on', 'of'])) p.with = tr.of
+  else if (tr !== undefined) kept.trigger = tr
   const u = ft.use as Record<string, unknown> | undefined
   if (u && typeof u === 'object' && only(u, USE_KEYS) && ['string', 'undefined'].includes(typeof u.roll) && ['boolean', 'undefined'].includes(typeof u.heal)) {
     p.roll = str(u.roll); p.heal = u.heal as boolean | undefined; p.label = str(u.label); p.spends = str(u.resource)
@@ -86,8 +91,9 @@ export function readParts(ft: Feature): { parts: ActionParts; effects: Effect[];
     const r = e.resource as Record<string, unknown> | undefined
     if (!p.uses && r && only(e, ['resource']) && only(r, ['name', 'max', 'reset']) && typeof r.name === 'string' && (typeof r.max === 'string' || typeof r.max === 'number')) p.uses = { name: r.name, max: String(r.max), ...(r.reset !== undefined ? { reset: String(r.reset) } : {}), at }
     else if (!p.attack && e.attack && only(e, ['attack']) && only(e.attack, ATTACK_KEYS)) p.attack = { def: modern({ ...e.attack }), at }
-    else if (!p.rider && e.rider && only(e, ['rider']) && only(e.rider, RIDER_KEYS) && (!e.rider.name || e.rider.name === ft.name) && (!e.rider.resource || e.rider.resource === p.uses?.name)) {
-      const { when, add, type, to, oncePerTurn, weapons } = e.rider
+    else if (!p.rider && e.rider && only(e, ['rider']) && only(e.rider, RIDER_KEYS) && (!e.rider.name || e.rider.name === ft.name) && (!e.rider.resource || e.rider.resource === p.uses?.name || e.rider.resource === p.spends)) {
+      const { when, add, type, to, oncePerTurn, weapons, takes } = e.rider
+      if (takes && !p.action) p.action = takes
       p.rider = { when, ...(add !== undefined ? { add } : {}), ...(type ? { type } : {}), ...(to ? { to } : {}), ...(oncePerTurn ? { oncePerTurn } : {}), ...(weapons ? { weapons: [...weapons] } : {}), at }
     }
     else effects.push(e)
@@ -98,8 +104,12 @@ export function readParts(ft: Feature): { parts: ActionParts; effects: Effect[];
 /** The feature's keys and effects for these parts, with the other effects put back around them. */
 export function writeParts(p: ActionParts, name: string, others: Effect[], kept: Record<string, unknown> = {}): { fields: Record<string, unknown>; effects: Effect[] } {
   const fields: Record<string, unknown> = {}
-  if (p.action) fields.action = p.action
+  // used only from the attack menu, what it takes is the rider's: it isn't an action on its own
+  const onlyRider = !!p.rider && p.action !== 'other' && p.roll === undefined && p.tempHp === undefined && !p.applies && !p.own && !p.takes.length && !p.attack && !p.target.length
+  if (p.action && !onlyRider) fields.action = p.action
   else if (kept.action !== undefined) fields.action = kept.action
+  if (p.with !== undefined) fields.trigger = { on: 'use', of: p.with }
+  else if (kept.trigger !== undefined) fields.trigger = kept.trigger
   if (p.roll?.trim() || kept.useWithoutRoll || p.spends) {
     fields.use = { ...(p.roll?.trim() ? { roll: p.roll.trim() } : {}), ...(p.heal ? { heal: true } : {}), ...(p.spends ? { resource: p.spends } : {}), ...(p.label?.trim() ? { label: p.label.trim() } : {}) }
   } else if (kept.use !== undefined) fields.use = kept.use
@@ -120,7 +130,7 @@ export function writeParts(p: ActionParts, name: string, others: Effect[], kept:
   const placed = [p.uses && { at: p.uses.at, e: { resource: { name: p.uses.name.trim() || name, max: num(p.uses.max || '1'), ...(p.uses.reset ? { reset: p.uses.reset } : {}) } } as Effect },
     p.attack && { at: p.attack.at, e: { attack: clean(p.attack.def, name) } as Effect },
     p.rider && { at: p.rider.at, e: { rider: { name, when: p.rider.when, ...(p.rider.add?.trim() ? { add: p.rider.add.trim() } : {}), ...(p.rider.type && p.rider.to !== 'attack' ? { type: p.rider.type } : {}), ...(p.rider.to ? { to: p.rider.to } : {}),
-      ...(p.uses ? { resource: p.uses.name.trim() || name } : p.spends ? { resource: p.spends } : {}), ...(p.rider.oncePerTurn ? { oncePerTurn: true } : {}), ...(p.rider.weapons?.length ? { weapons: p.rider.weapons } : {}) } } as Effect }].filter(Boolean) as { at?: number; e: Effect }[]
+      ...(p.uses ? { resource: p.uses.name.trim() || name } : p.spends ? { resource: p.spends } : {}), ...(p.rider.oncePerTurn ? { oncePerTurn: true } : {}), ...(p.rider.weapons?.length ? { weapons: p.rider.weapons } : {}), ...(p.action && onlyRider ? { takes: p.action } : {}) } } as Effect }].filter(Boolean) as { at?: number; e: Effect }[]
   for (const x of placed.sort((a, b) => (a.at ?? 1e9) - (b.at ?? 1e9))) put(x.e, x.at)
   return { fields, effects }
 }

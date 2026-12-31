@@ -8,7 +8,7 @@ import { withReadied, type Readied } from '../engine/readied'
 import { holdSpell, spellsOf } from '../engine/spells'
 import { settingsOf } from '../engine/settings'
 import { gainTemp, tempModeOf } from '../engine/temphp'
-import type { TargetUse } from '../engine/types'
+import type { Character, TargetUse } from '../engine/types'
 import type { Campaign } from '../online/campaigns'
 import { blockedEffects } from './changeLog'
 import type { TabProps } from './common'
@@ -143,19 +143,27 @@ export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign
     const res = u?.resource ? comp.resources.find((x) => x.name === u.resource) : resource
     const none = (!on || more) && left(res) <= 0, why = (!on || more) && ((id && blocked.get(id)) || cant(kind)) || ''
     const others = !!reachable(campaign, reg, usesOf(ft.target))
+    // features that add to this one, which happen when it's used (Tactical Shift with Second Wind)
+    const followers = comp.features.filter((x) => x.feature.trigger?.on === 'use' && x.feature.trigger.of === ft.name)
+    const follow = (n: Character) => {
+      const on = followers.map((x) => x.feature.applies).filter((x): x is string => !!x)
+      if (on.length) n = { ...n, activeEffects: [...new Set([...(n.activeEffects ?? []), ...on])] }
+      for (const x of followers.filter((y) => y.feature.tempHp)) {
+        const t = Math.floor(comp.at(x.key).evalF(x.feature.tempHp!))
+        if (t > 0) n = because(n, { ...n, hp: gainTemp(n.hp, tempModeOf(settingsOf(n, reg).options), t, x.feature.name) }, x.feature.name)
+      }
+      return n
+    }
     const done = (who?: string) => {
-      if (id) { if (!(again && noMore(ft.name, kind))) toggle(id, res, ft.tempHp ? mine.evalF(ft.tempHp) : undefined, ft.name, kind); return }
-      if (!u) { take(ft.name, kind, who, res); return }
+      if (id) { if (!(again && noMore(ft.name, kind))) { toggle(id, res, ft.tempHp ? mine.evalF(ft.tempHp) : undefined, ft.name, kind); if (followers.length) update(follow) } return }
+      if (!u) { take(ft.name, kind, who, res); if (followers.length) update(follow); return }
       const out = u.roll ? rollDice(mine.interp(u.roll), u.label ?? ft.name) : null
       if (out) roller.push(out)
       update((c) => {
         let n = kind ? spendSlot(c, comp, kind) : c
         if (res) n = { ...n, resourcesUsed: { ...n.resourcesUsed, [res.name]: (n.resourcesUsed[res.name] ?? 0) + 1 } }
         if (u.heal && out) { const max = comp.stat('hp'); n = because(n, { ...n, hp: { ...n.hp, current: Math.min(max, (n.hp.current ?? max) + out.total) } }, ft.name, { max }) }
-        // features that come on when you use this one (Tactical Shift with Second Wind)
-        const follow = comp.features.filter((x) => x.feature.trigger?.on === 'use' && x.feature.trigger.of === ft.name && x.feature.applies).map((x) => x.feature.applies!)
-        if (follow.length) n = { ...n, activeEffects: [...new Set([...(n.activeEffects ?? []), ...follow])] }
-        return n
+        return follow(n)
       })
     }
     const spent = [kind && char.turnBased && `your ${KIND_NAME[kind]}`, res && `one use of ${res.name}`].filter(Boolean).join(' and ')
