@@ -36,7 +36,7 @@ export function FeaturePanel({ target, onClose, char, update, comp, reg }: TabPr
         </header>
         {target.kind === 'attack' ? <AttackBody a={target.attack} abilities={reg.rules.abilities.map((x) => x.id)} {...{ char, update, comp, abName }} /> : resource ? <ResourceBody r={resource} char={char} update={update} /> : null}
         {text.length > 0 && <div className="sd-rule"><PartsText parts={text} /></div>}
-        {feature?.feature.trigger && (() => {
+        {feature?.feature.trigger && feature.feature.trigger.on !== 'use' && (() => {
           const fn = feature.feature.name, on = !(char.promptsOff ?? []).includes(fn)
           return (
             <div className="setting-row">

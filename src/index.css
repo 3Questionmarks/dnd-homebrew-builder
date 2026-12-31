@@ -3590,3 +3590,4 @@ h5.brew-sub { margin: .4rem 0 0; font-size: .85rem; color: var(--muted); font-we
 .brew-part { display: grid; gap: .4rem; border: 1px solid var(--line); border-radius: 8px; padding: .4rem .6rem .6rem; background: var(--panel2, var(--panel)); }
 .brew-part > header h5 { margin: 0; font-size: .9rem; }
 .brew-action > header h4 { margin: 0 0 .2rem; }
+.act-added > *, .act-added .rich-part > :first-child { display: inline; }
