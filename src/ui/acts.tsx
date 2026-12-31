@@ -168,7 +168,7 @@ export function useActs({ char, update, reg, comp, roller, onRoll, say, campaign
     }
     const spent = [kind && char.turnBased && `your ${KIND_NAME[kind]}`, res && `one use of ${res.name}`].filter(Boolean).join(' and ')
     const tip = on && !more ? `End ${effName(id)}` : why ? `Can't use it: ${why}` : none ? `No ${u?.resource ? `${res!.name} ` : ''}uses left`
-      : [u?.roll && `Roll ${mine.interp(u.roll)}${u.heal ? ' and regain that many Hit Points' : ''}`, ft.tempHp && 'You gain its Temporary Hit Points', others && 'You choose who it works on', spent && `Uses ${spent}`, id && !more && !readies(id) && 'Toggleable'].filter(Boolean).join('\n')
+      : [u?.roll && `Roll ${mine.interp(u.roll)}${u.heal ? ' and regain that many Hit Points' : ''}`, ft.tempHp && 'You gain its Temporary Hit Points', others && 'You choose who it works on', followers.length > 0 && `With it: ${followers.map((x) => x.feature.name).join(', ')}`, spent && `Uses ${spent}`, id && !more && !readies(id) && 'Toggleable'].filter(Boolean).join('\n')
     return { name: ft.name, kind, tip, why, none, on, times: times(id), toggles: !!id && !more && !readies(id), did: tookIt(char, ft.name), effect: id, res, left: left(res), others, use: () => (on ? done() : ask(ft.name, ft.target, kind, done, f.key)), end: again ? () => endOnce(id) : undefined }
   }
 

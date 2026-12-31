@@ -914,6 +914,8 @@ function ActionGroup({ title, kind, std, list, open, char, update, reg, comp, ro
             </header>
             {ft.takes && kind && <div className="act-chips">{ft.takes.map((n) => chip(n, kind))}</div>}
             <div className="act-text"><PartsText parts={featureText(f, comp.features, reg).short} /></div>
+            {comp.features.filter((x) => x.feature.trigger?.on === 'use' && x.feature.trigger.of === ft.name && !x.feature.action).map((x) =>
+              <div key={x.key} className="act-text act-added"><button className="linkish" onClick={() => open({ kind: 'feature', name: x.feature.name, feature: x })}>+ {x.feature.name}:</button> <PartsText parts={featureText(x, comp.features, reg).short} /></div>)}
             {own && <div className="act-uses"><Pips r={own} char={char} update={update} /><small className="muted">/ {own.reset}</small></div>}
           </article>
         )
