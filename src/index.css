@@ -3578,3 +3578,11 @@ label.brew-inline { flex-direction: row; display: flex; align-items: center; gap
 .brew-scale { display: grid; gap: .4rem; padding: .5rem .6rem; border: 1px solid var(--line); border-left: 3px solid var(--accent2); border-radius: 6px; background: var(--sunk); }
 .brew-scale-rows { display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: center; }
 .brew-scale-rows input[type=number] { width: 4.2rem; }
+.brew-spells { display: grid; gap: .6rem; }
+.brew-spell { padding: .6rem .7rem; gap: .5rem; }
+h5.brew-sub { margin: .4rem 0 0; font-size: .85rem; color: var(--muted); font-weight: 600; }
+.brew-spell .spacer { flex: 1; }
+.brew-cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .4rem .8rem; align-items: end; }
+.brew-cast .brew-check { grid-column: 1 / -1; }
+.brew-more > summary { cursor: pointer; color: var(--muted); font-size: .85rem; margin: .2rem 0; }
+.brew-more[open] { display: grid; gap: .5rem; }

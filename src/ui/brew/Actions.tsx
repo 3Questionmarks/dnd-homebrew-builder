@@ -1,4 +1,5 @@
 // What using a feature does, and a feat's other features as actions. engine/brew/actions.ts makes them into the content's keys.
+import { SpellGrants } from './SpellGrants'
 import { emptyAction, type ActionForm, type ActionKind, type ActionParts } from '../../engine/brew/actions'
 import type { Registry, TargetUse } from '../../engine/types'
 import { AttackFields } from './Attack'
@@ -93,6 +94,7 @@ export function Actions({ list, onChange, reg }: { list: ActionForm[]; onChange:
       <UseFields p={a} set={(p) => set(i, { ...a, ...p })} reg={reg} name={a.name || 'it'} />
       <details className="brew-more" open={a.gives.mods.length + a.gives.groups.length > 0}><summary>Its own modifiers and choices</summary>
         <ModTable mods={a.gives.mods} onChange={(mods) => set(i, { ...a, gives: { ...a.gives, mods } })} reg={reg} />
+        <SpellGrants mods={a.gives.mods} onChange={(mods) => set(i, { ...a, gives: { ...a.gives, mods } })} reg={reg} />
         <Options groups={a.gives.groups} onChange={(groups) => set(i, { ...a, gives: { ...a.gives, groups } })} reg={reg} />
       </details>
     </article>)}

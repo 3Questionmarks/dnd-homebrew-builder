@@ -26,7 +26,7 @@ import { AtFeature, featureLink, hasFormulas, refUrl, RichCtx, RichDoc, RichText
 type Page = 'rules' | 'class' | 'background' | 'species' | 'abilities' | 'equipment'
 
 const openCount = (list: ResolvedChoice[]) =>
-  list.reduce((n, c) => n + Math.max(0, (c.choice.choose ?? 1) - c.selected.length), 0)
+  list.reduce((n, c) => n + (c.choice.unlimited ? 0 : Math.max(0, (c.choice.choose ?? 1) - c.selected.length)), 0)
 
 export function BuildTab({ rulesPage, rulesDirty, ...props }: TabProps & { rulesPage: ReactNode; rulesDirty: boolean }) {
   const { char, update, reg, comp } = props
@@ -1003,7 +1003,7 @@ function Choosing(props: TabProps & { ch: ResolvedChoice }) {
   )))
 
   // Nothing to decide (e.g. the Soldier's Origin feat is always Savage Attacker): show what's granted, no toggles.
-  const fixed = !dup && ch.options.length > 0 && ch.options.length <= n
+  const fixed = !dup && !ch.choice.unlimited && ch.options.length > 0 && ch.options.length <= n
   if (fixed) {
     return (
       <div className="choice granted">
@@ -1031,10 +1031,10 @@ function Choosing(props: TabProps & { ch: ResolvedChoice }) {
     <div className="choice-label"><span>{ch.choice.name ?? 'Choose'}</span><span className="muted small">{later}</span></div>
     {ch.choice.description && <div className="choice-desc entry-desc"><RichDoc text={ch.choice.description} /></div>}</div>
   return (
-    <div className={`choice ${ch.selected.length < n ? 'open' : ''}`}>
+    <div className={`choice ${ch.selected.length < n && !ch.choice.unlimited ? 'open' : ''}`}>
       <div className="choice-label">
         <span>{ch.choice.name ?? 'Choose'}</span>
-        <span className={`count ${ch.selected.length < n ? 'todo' : 'done'}`}>{ch.selected.length}/{n}{dup ? ' · can repeat' : ''}</span>
+        <span className={`count ${ch.selected.length < n && !ch.choice.unlimited ? 'todo' : 'done'}`}>{ch.selected.length}{ch.choice.unlimited ? '' : `/${n}`}{dup ? ' · can repeat' : ''}</span>
         {later && <span className="muted small">{later}</span>}
       </div>
       {ch.choice.description && <div className="choice-desc entry-desc"><RichDoc text={ch.choice.description} /></div>}

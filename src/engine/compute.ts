@@ -1,4 +1,5 @@
 import { isEffect } from './effectList'
+import { passes } from './spellFilter'
 import { withSwaps } from './sources'
 import { castersOf, featureAbilities, type Caster } from './casters'
 import { isBroken } from './body'
@@ -318,10 +319,10 @@ export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
     case 'spells': {
       const lv = choice.level === undefined ? undefined : [choice.level].flat(), sc = choice.school === undefined ? undefined : [choice.school].flat().map((x) => x.toLowerCase())
       return Object.values(reg.spells)
-        .filter((s) => keep(s.id) && (!lv || lv.includes(s.level)) && (!sc || sc.includes((s.school ?? '').toLowerCase())) && (!choice.lists?.length || choice.lists.some((c) => s.classes?.includes(c))))
+        .filter((s) => keep(s.id) && (!lv || lv.includes(s.level)) && (!sc || sc.includes((s.school ?? '').toLowerCase())) && (!choice.lists?.length || choice.lists.some((c) => s.classes?.includes(c))) && (!choice.facets || passes({ def: s }, choice.facets)))
         .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
         // its first sentence: the whole text is on the Spells tab once it's chosen
-        .map((s) => ({ id: s.id, name: s.name, description: `${s.level ? `Level ${s.level}` : 'Cantrip'}${s.school ? `, ${s.school[0].toUpperCase()}${s.school.slice(1)}` : ''}. ${(s.description ?? '').split('\n')[0].match(/^.*?[.!?](?=\s|$)/)?.[0] ?? ''}`.trim(), switchedOff: s.switchedOff, effects: [{ spells: [{ ...choice.spell, spell: s.id }] }] }))
+        .map((s) => ({ id: s.id, name: s.name, description: `${s.level ? `Level ${s.level}` : 'Cantrip'}${s.school ? `, ${s.school[0].toUpperCase()}${s.school.slice(1)}` : ''}. ${(s.description ?? '').split('\n')[0].match(/^.*?[.!?](?=\s|$)/)?.[0] ?? ''}`.trim(), switchedOff: s.switchedOff, ...(choice.maxLevel !== undefined ? { requires: `(${choice.maxLevel}) >= ${s.level}` } : {}), effects: [{ spells: [{ ...choice.spell, spell: s.id }] }] }))
     }
     case 'options':
       return optionsIn(choice, reg).filter((o) => keep(o.id)).map((o) => ({ id: o.id, name: o.name, description: o.description, option: o.id, switchedOff: o.switchedOff }))
@@ -426,22 +427,24 @@ export function compute(char0: Character, reg: Registry): Computed {
     for (const written of list) {
       const key = `${prefix}/${written.id}`
       // picks unlocked by level: as many as the levels reached
-      const choice = written.levels?.length ? { ...written, choose: written.levels.filter((l) => l <= ((written.levelsBy ?? (/^(class|subclass):/.test(key) ? 'class' : 'character')) === 'class' ? atOf(key)?.level ?? char.level : char.level)).length } : written
-      const who = choice.as ? [choice.as].flat() : whoAt(key)
+      const choice0 = written.levels?.length ? { ...written, choose: written.levels.filter((l) => l <= ((written.levelsBy ?? (/^(class|subclass):/.test(key) ? 'class' : 'character')) === 'class' ? atOf(key)?.level ?? char.level : char.level)).length } : written
+      const who = choice0.as ? [choice0.as].flat() : whoAt(key)
       // in a feat (or option) taken more than once that wants different choices each time: not what another copy chose here
       const copy = [...whoOf.keys()].filter((p) => key.startsWith(`${p}/`)).sort((a, b) => b.length - a.length)[0], copyOf = copy && whoOf.get(copy)![0]
       const copyDef = copyOf ? (copyOf.startsWith('feat:') ? reg.feats[copyOf.slice(5)] : reg.options[copyOf.slice(7)]) : undefined
       const otherCopies = copy && copyDef?.differentChoices ? [...(copies.get(copyOf!) ?? [])].filter((p) => p !== copy).flatMap((p) => char.choices[p + key.slice(copy.length)] ?? []) : []
-      const all = optionsFor(choice, reg).filter((o) => requiresOk(o.requires, atOf(key))
+      const all = optionsFor(choice0, reg).filter((o) => requiresOk(o.requires, atOf(key))
         && !(o.feat && !reg.feats[o.feat]?.repeatable && takenElsewhere(o.feat, key))
         && !(o.option && (!mayTake(reg.options[o.option], who) || (!reg.options[o.option]?.repeatable && takenElsewhere(`option:${o.option}`, key))))
         && !(otherCopies.includes(o.id!) && !char.choices[key]?.includes(o.id!)))
+      // `choose: 0`: as many as they like, none of them given
+      const choice = written.choose === 0 && !written.levels?.length ? { ...choice0, choose: Math.max(1, all.length), unlimited: true } : choice0
       let options = all
       // what's switched off isn't offered, unless it's chosen already or there was never a choice
       if (all.length > (choice.choose ?? 1)) options = all.filter((o) => !(o.switchedOff || (o.feat && reg.feats[o.feat]?.switchedOff)) || char.choices[key]?.includes(o.id!))
       let selected = (char.choices[key] ?? []).slice(0, written.levels?.length ? choice.choose : undefined)
       // nothing to decide when there are no more options than picks: grant them all
-      if (options.length > 0 && options.length <= (choice.choose ?? 1) && !choice.allowDuplicates) {
+      if (options.length > 0 && options.length <= (choice.choose ?? 1) && !choice.allowDuplicates && !('unlimited' in choice)) {
         selected = options.map((o) => o.id!)
       }
       choices.push({ key, choice, options, selected, source, feature: featureName })
@@ -1331,10 +1334,10 @@ export function compute(char0: Character, reg: Registry): Computed {
       const was = reg.spells[g.spell]?.replacedBy, spell = was?.length === 1 ? was[0] : g.spell, id = `${root}~${spell}`
       if (granted.some((x) => x.id === id)) continue
       granted.push({ id, spell, from: features.find((f) => f.key === root)?.feature.name ?? source, given: true,
-        ...(g.ability ?? picked ? { ability: g.ability ?? picked } : {}), ...(g.free ? { free: g.free } : {}), ...(g.noSlot ? { noSlot: true } : {}), ...(g.cls ? { cls: g.cls } : {}) })
+        ...(g.ability ?? picked ? { ability: g.ability ?? picked } : {}), ...(g.free ? { free: g.free } : {}), ...(g.noSlot ? { noSlot: true } : {}), ...(g.cls ? { cls: g.cls } : {}), ...(g.castAt ? { castAt: g.castAt } : {}), ...(g.time ? { time: g.time } : {}), ...(g.range ? { range: g.range } : {}), ...(g.prepared ? { prepared: true } : {}) })
     }
   }
-  for (const { id, ...f } of freeUses([...(settings.spells?.list ?? []), ...granted], settings.spells?.edits, reg, stat)) resources.push({ ...f, baseMax: f.max, spell: id })
+  for (const { id, ...f } of freeUses([...(settings.spells?.list ?? []), ...granted], settings.spells?.edits, reg, stat, (f) => ev(f, 'Spells'))) resources.push({ ...f, baseMax: f.max, spell: id })
   const noSpells = [...new Set([
     ...effects.filter(({ effect, source, at }) => effect.noSpells && active(effect, source, at)).map(({ source }) => source.replace(/^(Condition|Effect): /, '')),
     ...(shape && !shape.rule.spells && !shape.rule.pool ? [shape.spell.name] : []),
