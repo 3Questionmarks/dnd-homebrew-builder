@@ -1,3 +1,4 @@
+import { effectIn } from './effectDoc'
 import { parseAllDocuments } from 'yaml'
 import type { CardDef, Feature, ItemDef, Registry, RulesDef } from './types'
 import { applyBase, wieldedAs } from './items'
@@ -21,7 +22,7 @@ const COLLECTION: Record<Exclude<Kind, 'rules'>, keyof Registry> = {
   feat: 'feats', option: 'options', item: 'items', spell: 'spells', creature: 'creatures', glossary: 'glossary',
 }
 
-type Swappable = { id: string; source?: string; switchedOff?: boolean; replaces?: string; alongside?: string; replacedBy?: string[]; alongsideBy?: string[]; needsHomebrew?: unknown[]; unmet?: string[] }
+type Swappable = { id: string; source?: string; switchedOff?: boolean; replaces?: string; alongside?: string; replacedBy?: string[]; alongsideBy?: string[]; needsHomebrew?: unknown[]; needsBooks?: unknown[]; unmet?: string[] }
 
 /** Work out what a file is from its path, e.g. /content/classes/fighter/champion.yaml -> subclass of fighter. */
 function inferFromPath(path: string): { kind?: Kind; parentClass?: string } {
@@ -65,7 +66,9 @@ export function entryKey(d: Record<string, unknown>): string | undefined {
   const kind = String(d.kind ?? '')
   if (kind !== 'rules' && !Object.hasOwn(COLLECTION, kind)) return undefined
   let id: string
-  if (kind === 'rules') {
+  const own = effectIn(d)
+  if (own) id = `effect-${String(own.id ?? slug(own.name))}`
+  else if (kind === 'rules') {
     id = Object.keys(d).filter((k) => k !== 'kind' && k !== 'book').sort()
       .map((k) => (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k]) ? `${k}(${Object.keys(d[k]).sort().join(',')})` : k)).join('+').slice(0, 180)
   } else if (d.patch) id = `patch-${String(d.patch)}`
@@ -206,6 +209,7 @@ export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []
   // what needs homebrew that's missing or switched off is switched off too, and so on down the line
   const swappable = ['class', 'subclass', 'species', 'background', 'feat', 'option', 'item', 'spell', 'creature'] as const
   const find = (key: string): Swappable | undefined => {
+    if (key.startsWith('rules:effect-')) { const e = reg.rules.effects?.find((x) => x.id === key.slice(13)); return e && { id: e.id } }
     const i = key.indexOf(':'), kind = key.slice(0, i) as (typeof swappable)[number], id = key.slice(i + 1)
     if (!swappable.includes(kind)) return undefined
     const coll = reg[COLLECTION[kind]] as unknown as Record<string, Swappable>
@@ -214,8 +218,9 @@ export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []
   for (let changed = true, round = 0; changed && round < 20; round++) {
     changed = false
     for (const kind of swappable) for (const d of Object.values(reg[COLLECTION[kind]] as unknown as Record<string, Swappable>)) {
-      if (d.switchedOff || !Array.isArray(d.needsHomebrew)) continue
-      const unmet = d.needsHomebrew.map(String).filter((k) => { const t = find(k); return !t || (t.switchedOff && !t.replacedBy?.length) })
+      if (d.switchedOff || (!Array.isArray(d.needsHomebrew) && !Array.isArray(d.needsBooks))) continue
+      const unmet = [...(Array.isArray(d.needsHomebrew) ? d.needsHomebrew : []).map(String).filter((k) => { const t = find(k); return !t || (t.switchedOff && !t.replacedBy?.length) }),
+        ...(Array.isArray(d.needsBooks) ? d.needsBooks : []).map(String).filter((b) => off.has(`${bookPrefix(b)}*`)).map((b) => `book:${b}`)]
       if (unmet.length) { d.unmet = unmet; d.switchedOff = true; changed = true }
     }
   }

@@ -24,6 +24,8 @@ export interface FeatForm {
   of: string
   /** other homebrew it can't be used without, as `kind:id` */
   needs: string[]
+  /** books it can't be used without, by name: hidden while one is switched off */
+  needsBooks?: string[]
   /** the prerequisite: any one of these ways */
   requires: Requires
   /** its words, written by hand; '' = made from the parts */
@@ -84,7 +86,7 @@ export function readPrerequisite(text: string | undefined, check: string | undef
 
 // ---------- the whole feat ----------
 
-const FEAT_KEYS = ['kind', 'id', 'name', 'category', 'list', 'listName', 'for', 'tags', 'prerequisite', 'prerequisiteCheck', 'requires', 'prerequisiteDm', 'description', 'short', 'repeatable', 'differentChoices', 'features', 'book', 'page', 'replaces', 'alongside', 'needsHomebrew']
+const FEAT_KEYS = ['kind', 'id', 'name', 'category', 'list', 'listName', 'for', 'tags', 'prerequisite', 'prerequisiteCheck', 'requires', 'prerequisiteDm', 'description', 'short', 'repeatable', 'differentChoices', 'features', 'book', 'page', 'replaces', 'alongside', 'needsHomebrew', 'needsBooks']
 const FEATURE_KEYS = ['name', 'description', 'short', 'effects', 'choices', 'scales', ...PART_KEYS]
 
 /** A feat from a file, as the form. */
@@ -100,6 +102,7 @@ export function featForm(d: Record<string, unknown>, reg: Registry): FeatForm {
   f.swap = typeof d.replaces === 'string' ? 'replaces' : typeof d.alongside === 'string' ? 'alongside' : ''
   f.of = f.swap ? String(d[f.swap]) : ''
   f.needs = Array.isArray(d.needsHomebrew) ? d.needsHomebrew.map(String) : []
+  if (Array.isArray(d.needsBooks)) f.needsBooks = d.needsBooks.map(String)
   f.description = String(d.description ?? '')
   f.short = String(d.short ?? '')
   f.book = d.book as string | undefined
@@ -143,7 +146,7 @@ export function featOf(f: FeatForm): Record<string, unknown> {
   return {
     ...(id ? { id } : {}), name: f.name.trim(), ...(f.list !== undefined ? { list: f.list.trim(), ...(f.for?.length ? { for: f.for } : {}) } : { category: f.category }),
     ...(f.tags.length ? { tags: f.tags } : {}), ...(f.repeatable ? { repeatable: true, ...(f.different ? { differentChoices: true } : {}) } : {}),
-    ...(f.swap && f.of ? { [f.swap]: f.of } : {}), ...(f.needs.length ? { needsHomebrew: f.needs } : {}),
+    ...(f.swap && f.of ? { [f.swap]: f.of } : {}), ...(f.needs.length ? { needsHomebrew: f.needs } : {}), ...(f.needsBooks?.length ? { needsBooks: f.needsBooks } : {}),
     ...pre,
     ...(f.description.trim() ? { description: f.description.trim() } : {}), ...(f.short.trim() ? { short: f.short.trim() } : {}),
     ...(f.book ? { book: f.book } : {}), ...(f.page ? { page: /^\d+$/.test(f.page) ? +f.page : f.page } : {}),

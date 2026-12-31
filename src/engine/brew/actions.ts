@@ -96,7 +96,7 @@ export function readParts(ft: Feature): { parts: ActionParts; effects: Effect[];
   ;(ft.effects ?? []).forEach((e, at) => {
     const r = e.resource as Record<string, unknown> | undefined
     if (!p.uses && r && only(e, ['resource']) && only(r, ['name', 'max', 'reset']) && typeof r.name === 'string' && (typeof r.max === 'string' || typeof r.max === 'number')) p.uses = { name: r.name, max: String(r.max), ...(r.reset !== undefined ? { reset: String(r.reset) } : {}), at }
-    else if (!p.attack && e.attack && only(e, ['attack']) && only(e.attack, ATTACK_KEYS)) p.attack = { def: modern({ ...e.attack }), at }
+    else if (!p.attack && e.attack && only(e, ['attack']) && only(e.attack, ATTACK_KEYS)) p.attack = { def: modern({ ...e.attack, ...(e.attack.name === ft.name ? { name: '' } : {}) }), at }
     else if (!p.less && p.trigger?.on === 'damaged' && e.lessDamage && only(e, ['lessDamage']) && e.lessDamage.reaction && only(e.lessDamage, ['name', 'halve', 'reduce', 'reaction', 'types', 'magic', 'resource'])
       && (!e.lessDamage.name || e.lessDamage.name === ft.name) && JSON.stringify(e.lessDamage.types ?? []) === JSON.stringify(p.trigger.types ?? []) && e.lessDamage.magic === p.trigger.magic
       && (!e.lessDamage.resource || e.lessDamage.resource === p.uses?.name || e.lessDamage.resource === p.spends))

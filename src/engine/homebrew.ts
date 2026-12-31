@@ -1,4 +1,5 @@
 import { stringify } from 'yaml'
+import { effectIn } from './effectDoc'
 import { entryKey, parseDocs, type LocalFile } from './loader'
 import type { Registry } from './types'
 
@@ -29,7 +30,8 @@ export function homebrewEntries(files: LocalFile[]): HomebrewEntry[] {
       const d: Record<string, unknown> = { ...defaults, ...raw }, key = entryKey(d)
       if (!key) continue
       const kind = String(d.kind)
-      const name = kind === 'rules' ? `Core rules: ${Object.keys(d).filter((k) => k !== 'kind' && k !== 'book').sort().map((k) => RULE_WORDS[k] ?? k).join(', ')}`
+      const own = effectIn(d)
+      const name = own ? own.name : kind === 'rules' ? `Core rules: ${Object.keys(d).filter((k) => k !== 'kind' && k !== 'book').sort().map((k) => RULE_WORDS[k] ?? k).join(', ')}`
         : d.patch ? `Changes to ${String(d.patch)}` : String(d.name)
       // the last one with an id is the one the app uses
       const needs = Array.isArray(d.needsHomebrew) ? d.needsHomebrew.map(String).filter((k) => k !== key) : []

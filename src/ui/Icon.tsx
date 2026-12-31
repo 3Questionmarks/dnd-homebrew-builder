@@ -290,3 +290,11 @@ export const iconPath = (name: string): string | undefined => PATHS[name as Icon
 
 /** Sized to the text beside it, unless a class says otherwise. `tint` is what it's coloured by (iconTint.ts), which a setting turns off; `color` is the player's own choice for this one. */
 export const Icon = ({ name, className = 'icon', tint, color }: { name: IconName; className?: string; tint?: string; color?: string }) => <svg className={tint && !color ? `${className} tinted` : className} style={color ? { color } : tint ? { '--icon': tint } as CSSProperties : undefined} viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"><path d={PATHS[name]} /></svg>
+
+/** Every icon the app has, to pick one from. */
+export function IconPicker({ value, onChange, label }: { value?: string; onChange: (v: string | undefined) => void; label: string }) {
+  return <div className="icon-pick" role="radiogroup" aria-label={label}>
+    <button type="button" role="radio" aria-checked={!value} className={!value ? 'on' : ''} title="None" onClick={() => onChange(undefined)}>—</button>
+    {(Object.keys(PATHS) as IconName[]).map((n) => <button type="button" role="radio" key={n} aria-checked={value === n} className={value === n ? 'on' : ''} title={n} onClick={() => onChange(n)}><Icon name={n} /></button>)}
+  </div>
+}

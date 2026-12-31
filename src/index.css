@@ -3591,3 +3591,7 @@ h5.brew-sub { margin: .4rem 0 0; font-size: .85rem; color: var(--muted); font-we
 .brew-part > header h5 { margin: 0; font-size: .9rem; }
 .brew-action > header h4 { margin: 0 0 .2rem; }
 .act-added > *, .act-added .rich-part > :first-child { display: inline; }
+.icon-pick { display: flex; flex-wrap: wrap; gap: .2rem; max-height: 11rem; overflow-y: auto; padding: .3rem; border: 1px solid var(--line); border-radius: 8px; }
+.icon-pick > button { width: 2rem; height: 2rem; padding: 0; display: grid; place-items: center; font-size: 1.1rem; }
+.icon-pick > button.on { outline: 2px solid var(--accent); }
+.brew-needs .chip.auto { border-style: dashed; cursor: default; }

@@ -377,6 +377,8 @@ export interface ClassDef {
   alongsideBy?: string[]
   /** homebrew it can't be used without, as `kind:id` (`spell:frost_ray`) */
   needsHomebrew?: string[]
+  /** books it can't be used without, by name: switched off while one is */
+  needsBooks?: string[]
   /** filled in when loading: what it needs that's missing or switched off, which switches it off too */
   unmet?: string[]
   /** Source book name, shown in Settings so it can be switched off. */
@@ -412,6 +414,8 @@ export interface SubclassDef {
   alongsideBy?: string[]
   /** homebrew it can't be used without, as `kind:id` (`spell:frost_ray`) */
   needsHomebrew?: string[]
+  /** books it can't be used without, by name: switched off while one is */
+  needsBooks?: string[]
   /** filled in when loading: what it needs that's missing or switched off, which switches it off too */
   unmet?: string[]
   /** Source book name, shown in Settings so it can be switched off. */
@@ -461,6 +465,8 @@ export interface SpeciesDef {
   alongsideBy?: string[]
   /** homebrew it can't be used without, as `kind:id` (`spell:frost_ray`) */
   needsHomebrew?: string[]
+  /** books it can't be used without, by name: switched off while one is */
+  needsBooks?: string[]
   /** filled in when loading: what it needs that's missing or switched off, which switches it off too */
   unmet?: string[]
   /** Source book name, shown in Settings so it can be switched off. */
@@ -492,6 +498,8 @@ export interface BackgroundDef {
   alongsideBy?: string[]
   /** homebrew it can't be used without, as `kind:id` (`spell:frost_ray`) */
   needsHomebrew?: string[]
+  /** books it can't be used without, by name: switched off while one is */
+  needsBooks?: string[]
   /** filled in when loading: what it needs that's missing or switched off, which switches it off too */
   unmet?: string[]
   /** Source book name, shown in Settings so it can be switched off. */
@@ -548,6 +556,8 @@ export interface FeatDef {
   alongsideBy?: string[]
   /** homebrew it can't be used without, as `kind:id` (`spell:frost_ray`) */
   needsHomebrew?: string[]
+  /** books it can't be used without, by name: switched off while one is */
+  needsBooks?: string[]
   /** filled in when loading: what it needs that's missing or switched off, which switches it off too */
   unmet?: string[]
   /** Source book name, shown in Settings so it can be switched off. */
@@ -807,6 +817,8 @@ export interface ItemDef {
   alongsideBy?: string[]
   /** homebrew it can't be used without, as `kind:id` (`spell:frost_ray`) */
   needsHomebrew?: string[]
+  /** books it can't be used without, by name: switched off while one is */
+  needsBooks?: string[]
   /** filled in when loading: what it needs that's missing or switched off, which switches it off too */
   unmet?: string[]
   /** Source book name, shown in Settings so it can be switched off. */
@@ -959,6 +971,8 @@ export interface SpellDef extends SpellPart {
   alongsideBy?: string[]
   /** homebrew it can't be used without, as `kind:id` (`spell:frost_ray`) */
   needsHomebrew?: string[]
+  /** books it can't be used without, by name: switched off while one is */
+  needsBooks?: string[]
   /** filled in when loading: what it needs that's missing or switched off, which switches it off too */
   unmet?: string[]
   /** 0 = a cantrip */
@@ -1088,6 +1102,8 @@ export interface CreatureDef {
   alongsideBy?: string[]
   /** homebrew it can't be used without, as `kind:id` (`spell:frost_ray`) */
   needsHomebrew?: string[]
+  /** books it can't be used without, by name: switched off while one is */
+  needsBooks?: string[]
   /** filled in when loading: what it needs that's missing or switched off, which switches it off too */
   unmet?: string[]
   size?: string
@@ -1454,6 +1470,8 @@ export interface GlossaryEntry {
   alongsideBy?: string[]
   /** homebrew it can't be used without, as `kind:id` (`spell:frost_ray`) */
   needsHomebrew?: string[]
+  /** books it can't be used without, by name: switched off while one is */
+  needsBooks?: string[]
   /** filled in when loading: what it needs that's missing or switched off, which switches it off too */
   unmet?: string[]
   description: string

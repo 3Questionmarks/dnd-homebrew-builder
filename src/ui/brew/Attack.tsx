@@ -7,7 +7,7 @@ import { ValueBox } from './Values'
 const up = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 const AREAS = ['cone', 'cube', 'cylinder', 'emanation', 'line', 'sphere']
 
-export function AttackFields({ a, set, reg }: { a: AttackDef; set: (a: AttackDef) => void; reg: Registry }) {
+export function AttackFields({ a, set, reg, name }: { a: AttackDef; set: (a: AttackDef) => void; reg: Registry; /** what it's called when left empty: the action's name */ name?: string }) {
   const ab = reg.rules.abilities, kind = a.kind ?? 'weapon', roll = a.save ? 'save' : a.damageOnly ? 'none' : 'attack'
   const conditions = Object.values(reg.glossary).filter((g) => g.category === 'condition').sort((x, y) => x.name.localeCompare(y.name))
   const put = (o: Partial<AttackDef>) => set(Object.fromEntries(Object.entries({ ...a, ...o }).filter(([, v]) => v !== undefined)) as unknown as AttackDef)
@@ -20,7 +20,7 @@ export function AttackFields({ a, set, reg }: { a: AttackDef; set: (a: AttackDef
       <Segments label="Roll" value={roll} options={[['attack', 'Attack roll'], ['save', 'Saving throw'], ['none', 'Neither']]} onChange={setRoll} />
     </div>
     <div className="brew-row">
-      <Field label="Shown as"><input value={a.name} onChange={(e) => put({ name: e.target.value })} /></Field>
+      <Field label="Name in the attack list"><input value={a.name} placeholder={name} onChange={(e) => put({ name: e.target.value })} /></Field>
       {kind !== 'spell' && roll === 'attack' && abilitySelect('With')}
       {roll === 'attack' && kind !== 'spell' && <label className="brew-check"><input type="checkbox" checked={a.proficient !== false} onChange={(e) => put({ proficient: e.target.checked ? undefined : false })} /> Proficient</label>}
       {roll === 'attack' && <Field label="Extra to hit"><ValueBox value={String(a.toHit ?? '')} reg={reg} onChange={(v) => put({ toHit: v || undefined })} /></Field>}
