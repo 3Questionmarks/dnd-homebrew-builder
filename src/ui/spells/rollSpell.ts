@@ -10,7 +10,7 @@ import { saveNote } from './show'
 export const attackKeys = (r: Rolls, ability: string) => K.attack(r.attack === 'ranged', ability || undefined)
 
 /** What's changed for this cast only. */
-export interface RollChanges { mode?: RollMode; toHit?: number; damage?: string; crit?: boolean }
+export interface RollChanges { mode?: RollMode; toHit?: number; /** dice added to the attack roll: " + 1d4" */ hitDice?: string; damage?: string; crit?: boolean }
 /** One attack, dart or other part of the spell, as it was rolled. */
 export interface SpellHit { name: string; hit?: RollResult; damage?: RollResult; crit: boolean; miss: boolean; save?: string; /** it can go on to another target */ leaps?: boolean; /** its damage, as rolled again (after a miss turns into a hit) */ dmg?: { expr: string; label: string } }
 
@@ -41,7 +41,7 @@ export function rollSpell({ s, rolls, char, comp, reg, mode, change = {}, only }
       const name = i ? base : hitName(base, rolls, n), h: SpellHit = { name, crit: false, miss: false }
       if (p.attack && !only) {
         const t = d20Test(comp, change.mode ?? mode, s.hit.total + (change.toHit ?? 0), attackKeys(p, s.ability))
-        h.hit = roll(t.expr, `${name} attack${t.suffix}`)
+        h.hit = roll(`${t.expr}${change.hitDice ?? ''}`, `${name} attack${t.suffix}`)
         h.crit = !!change.crit || h.hit.natural === 20
         h.miss = h.hit.natural === 1 && !h.crit
       }

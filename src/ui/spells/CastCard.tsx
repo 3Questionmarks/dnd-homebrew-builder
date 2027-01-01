@@ -115,7 +115,7 @@ export function CastCard({ s, held, long, onDone, onCancel, ...props }: SpellDoi
   /** What the attacks lead to: life drained, or another target. */
   const after = (list: SpellHit[]) => afterHits({ def, list, level, spell: def.name, again: () => rollAll(), onHeal: (n) => update((c) => because(c, heal(c, n, comp.stat('hp'), reg), def.name, { max: comp.stat('hp') })) })
   const [rolled, setRolled] = useState<Rolled | null>(null)
-  const adds = { hit: changesOf(tweaks).toHit ?? 0, damage: tweaks.damage }
+  const adds = { hit: tweaks.hit.trim(), damage: tweaks.damage }
   const rollOnly = () => { const list = rollAll(); setRolled((r) => ({ list, earlier: r ? [r.list, ...r.earlier].slice(0, 5) : [], cast: r?.cast ?? false, extra: r?.extra, heals: r?.heals, applied: adds })) }
   const damageAgain = (h: SpellHit) => { const d = h.damage; return d && rollDamage(d.hit?.expr ?? d.expr, d.label.replace(' (Crit)', ''), h.crit, char, reg) }
   /** A hit with its attack roll changed: a critical hit or a miss now, and its damage to match. */
@@ -128,7 +128,7 @@ export function CastCard({ s, held, long, onDone, onCancel, ...props }: SpellDoi
   /** Its attack rolled again, as Roll and Add are now. */
   const attackAgain = (h: SpellHit): SpellHit => {
     if (!h.hit || !first) return h
-    const t = d20Test(comp, changesOf(tweaks).mode ?? roller.mode, s.hit.total + (changesOf(tweaks).toHit ?? 0), attackKeys(first, s.ability)), hit = roll(t.expr, `${h.name} attack${t.suffix}`)
+    const ch = changesOf(tweaks), t = d20Test(comp, ch.mode ?? roller.mode, s.hit.total + (ch.toHit ?? 0), attackKeys(first, s.ability)), hit = roll(`${t.expr}${ch.hitDice ?? ''}`, `${h.name} attack${t.suffix}`)
     roller.push(hit)
     return rehit(h, hit)
   }

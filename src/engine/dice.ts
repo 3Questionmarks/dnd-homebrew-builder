@@ -464,3 +464,16 @@ export function rerollDie(r: RollResult, n: number): RollResult | null {
   const split = r.split?.map((s) => (s.type === (d.type ?? 'other') ? { ...s, total: s.total + diff } : s))
   return { ...r, id: Date.now() + n, time: Date.now(), total: r.total + diff, detail: `${detail} · rerolled a d${d.sides}: ${d.value} → ${nv}`, split, dice: rolled.dice, natural: undefined, label: r.label.endsWith('(reroll)') ? r.label : `${r.label} (reroll)` }
 }
+
+/** What's typed to add to a roll ("+1d4", "2", "1d4 - 1"): its flat part, and its dice as more of a formula (" + 1d4"). */
+export function bonusOf(text: string): { flat: number; dice: string } {
+  let flat = 0, dice = ''
+  for (const m of text.replace(/\s+/g, '').matchAll(/([+-]?)(\d*d\d+|\d+)/gi)) {
+    const minus = m[1] === '-', t = m[2].toLowerCase()
+    if (t.includes('d')) dice += ` ${minus ? '-' : '+'} ${t.startsWith('d') ? `1${t}` : t}`
+    else flat += (minus ? -1 : 1) * +t
+  }
+  return { flat, dice }
+}
+/** Only what can be added to a roll: numbers, dice, + and −. */
+export const bonusInput = (s: string) => s.replace(/[^-+\ddD ]/g, '')

@@ -102,7 +102,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
   // clicking elsewhere, or Escape, closes what's open
   useEffect(() => {
     const doc = root.current!.ownerDocument
-    const off = (e: Event) => { const t = e.target as Element | null; if (t && !t.closest('[data-hotbar], dialog, .sd-backdrop, .notices, .ttip')) setOpen(null) }
+    const off = (e: Event) => { const t = e.target as Element | null; if (t && !t.closest('[data-hotbar], dialog, .sd-backdrop, .notices, .ttip, .dicelog, .quick-dice, .dice-stage')) setOpen(null) }
     const key = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { setOpen(null); setPicked(null) } }
     doc.addEventListener('pointerdown', off); doc.addEventListener('keydown', key)
     return () => { doc.removeEventListener('pointerdown', off); doc.removeEventListener('keydown', key) }

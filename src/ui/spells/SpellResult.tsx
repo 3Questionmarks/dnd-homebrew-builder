@@ -5,7 +5,7 @@ import { HitRows } from './SpellHits'
 import { d20sOf, rerollD20, type SpellHit } from './rollSpell'
 
 /** What's added to hit and to damage. */
-export interface Adds { hit: number; damage: string }
+export interface Adds { hit: string; damage: string }
 /** `applied`: what the menu's Add had in it, that these rolls have already */
 export interface Rolled { list: SpellHit[]; earlier: SpellHit[][]; heals?: Parameters<typeof HitRows>[0]['heals']; extra?: ReactNode; cast: boolean; applied: Adds }
 
@@ -31,11 +31,11 @@ export function SpellResult({ spell, rolled, set, now, again, damageAgain, attac
   const many = list.filter((h) => h.hit).length > 1
   const name = (h: SpellHit) => h.name.slice(spell.length).replace(/^:? /, '') || spell
   // the menu's Add changed since these were rolled: what's new in it, onto these rolls
-  const hitMore = attacks ? now.hit - applied.hit : 0, dmgMore = damages && now.damage.trim() && now.damage.trim() !== applied.damage.trim() ? now.damage.trim() : ''
+  const hitMore = attacks && now.hit && now.hit !== applied.hit ? now.hit.replace(/^\+\s*/, '') : '', dmgMore = damages && now.damage.trim() && now.damage.trim() !== applied.damage.trim() ? now.damage.trim().replace(/^\+\s*/, '') : ''
   const addNow = () => {
     set({ ...rolled, applied: now, list: list.map((x) => {
       let h = x
-      if (hitMore && h.hit) h = { ...h, hit: plus(h.hit, hitMore, 'added') }
+      if (hitMore && h.hit) { const r = roll(hitMore, `${h.name} attack: added`); if (/d/i.test(hitMore)) push(r); h = { ...h, hit: plus(h.hit, r.total, `added (${hitMore})`) } }
       if (dmgMore && h.damage) { const r = damageMore(dmgMore, h); push(r); h = { ...h, damage: more(h.damage, r, 'added') } }
       return h
     }) })
@@ -49,7 +49,7 @@ export function SpellResult({ spell, rolled, set, now, again, damageAgain, attac
     {after(list)}
     {rolled.extra}
     {(attacks || damages) && <div className="sp-result-do">
-      {(hitMore !== 0 || dmgMore) && <button type="button" className="on" onClick={addNow}>Add {[hitMore ? `${hitMore > 0 ? '+' : '−'}${Math.abs(hitMore)} to hit` : '', dmgMore ? `+${dmgMore} damage` : ''].filter(Boolean).join(' and ')} to this roll</button>}
+      {(hitMore || dmgMore) && <button type="button" className="on" onClick={addNow}>Add {[hitMore ? `${/^-/.test(hitMore) ? '' : '+'}${hitMore} to hit` : '', dmgMore ? `${/^-/.test(dmgMore) ? '' : '+'}${dmgMore.replace(/^\+\s*/, '')} damage` : ''].filter(Boolean).join(' and ')} to this roll</button>}
       {inspired && attacks && list.filter((h) => h.hit).map((h, i) => <button key={i} type="button" onClick={() => inspire(h)}>Use <span className="effect-text">Bardic Inspiration</span>{many ? ` on ${name(h)}` : ''} (+1d{inspired} to hit)</button>)}
       <div className="cast-line"><span>Reroll</span><span className="cast-kinds">
         <button type="button" className="role-chip" onClick={() => swap(again())}>↻ {attacks ? 'Attack and damage' : 'Damage'}</button>
