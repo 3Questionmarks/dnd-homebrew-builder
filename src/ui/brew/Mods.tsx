@@ -22,7 +22,7 @@ import type { AttackDef, Registry } from '../../engine/types'
 import { AttackFields } from './Attack'
 import { Chips, Field, Segments, TextBox } from './parts'
 
-type Sub = 'stat' | 'roll' | 'prof' | 'expert' | 'half' | 'damage' | 'condition' | 'name' | 'rule' | 'flag' | 'tempOn' | 'dieRule' | 'actionKind' | 'effect' | 'spellId' | 'ability' | 'none'
+type Sub = 'stat' | 'roll' | 'prof' | 'expert' | 'another' | 'half' | 'damage' | 'condition' | 'name' | 'rule' | 'flag' | 'tempOn' | 'dieRule' | 'actionKind' | 'effect' | 'spellId' | 'ability' | 'none'
 type Val = 'formula' | 'dice' | 'text' | 'none' | 'amount'
 /** [type, name, group, what it changes, how] */
 const TYPES: [ModType, string, string, Sub, Val][] = [
@@ -52,6 +52,8 @@ const TYPES: [ModType, string, string, Sub, Val][] = [
   ['hitDice', 'Extra damage on every hit', 'Attacks', 'none', 'none'],
   ['unarmed', 'Unarmed Strikes deal', 'Attacks', 'none', 'none'],
   ['proficiency', 'Proficiency', 'Proficiencies', 'prof', 'none'],
+  ['proficiencyOrExpertise', 'Proficiency, or Expertise if they have it', 'Proficiencies', 'expert', 'none'],
+  ['proficiencyOrAnother', 'Proficiency, or another of their choice if they have it', 'Proficiencies', 'another', 'none'],
   ['expertise', 'Expertise', 'Proficiencies', 'expert', 'none'],
   ['halfProficiency', 'Half proficiency', 'Proficiencies', 'half', 'none'],
   ['resist', 'Resistance', 'Defenses', 'damage', 'none'],
@@ -150,6 +152,7 @@ function subs(kind: Sub, reg: Registry): [string, Opt[]][] {
       ['Damage of a weapon', weaponKinds(reg, 'damage')]]
     case 'prof': return profGroups(reg)
     case 'expert': return profGroups(reg).filter(([g]) => g === 'Skills' || g === 'Tools')
+    case 'another': return profGroups(reg).filter(([g]) => g === 'Skills' || g === 'Tools' || g === 'Languages')
     case 'half': return [['Every check', [['*checks', 'Every ability check without proficiency (Jack of All Trades)']]], ...profGroups(reg).filter(([g]) => g === 'Skills' || g === 'Tools' || g === 'Saving throws')]
     case 'damage': {
       const of = (suffix: string, word: string): Opt[] => ['all', ...DAMAGE_TYPES].map((t): Opt => [`${t}${suffix}`, `${t === 'all' ? 'All damage' : up(t)}${word}`])

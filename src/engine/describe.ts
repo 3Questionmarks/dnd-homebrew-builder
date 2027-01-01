@@ -77,6 +77,7 @@ export function describeEffect(e: Effect, reg: Registry, ev?: Ev): string[] {
     if (other.length) out.push(`Proficiency: ${other.map((p) => profName(p, reg)).join(', ')}${when}`)
     if (langs.length) out.push(`${langs.length > 1 ? 'Languages' : 'Language'}: ${langs.map((p) => profName(p, reg)).join(', ')}${when}`)
   }
+  if (e.proficiencyOrExpertise?.length) out.push(`Proficiency, or Expertise if already proficient: ${e.proficiencyOrExpertise.map((p) => profName(p, reg)).join(', ')}${when}`)
   if (e.expertise?.length) out.push(`Expertise: ${e.expertise.map((p) => profName(p, reg)).join(', ')}${when}`)
   if (e.unarmoredAC !== undefined) out.push(`Unarmored AC = ${e.unarmoredAC}`)
   for (const [k, v] of Object.entries(e.override ?? {})) out.push(`Rule change: ${pretty(k)} = ${v}`)

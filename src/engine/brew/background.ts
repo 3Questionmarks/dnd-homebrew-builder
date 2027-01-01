@@ -23,10 +23,16 @@ export interface BgForm {
   /** its own words for them; none: made from them */
   abilityText: string
   skills: string[]
+  /** skills to choose, expertise it gives and to choose, languages it gives and to choose. A pick from none: from any */
+  skillPick?: Pick
+  expertise: string[]
+  expertPick?: Pick
+  languages: string[]
+  languagePick?: Pick
   tool: ToolPick
   /** the feat: one, a choice of these, or any origin feat */
-  featWay: '' | 'one' | 'choice' | 'any'
-  feats: string[]
+  /** the feats it gives: each one feat, a choice of these, or any of some categories (none: any feat) */
+  featGrants: FeatGrant[]
   /** the equipment to choose between: items ("2 Dagger") and gold each */
   equipment: { items: string[]; gold: number }[]
   /** what else it gives: modifiers, spells and choices, as a feat does */
@@ -40,7 +46,7 @@ export interface BgForm {
   /** what the form doesn't show, kept as it was */
   rest: Record<string, unknown>
   /** the parts it read, kept as written while the form's are the same */
-  kept: Partial<Record<'abilities' | 'skills' | 'tool' | 'feats', Feature>>
+  kept: Partial<Record<'abilities' | 'skills' | 'languages' | 'tool' | 'feats', Feature>>
   /** equipment the form can't show (other labels, descriptions), kept as it was */
   keptEquipment?: StartingOption[]
 }
@@ -48,23 +54,47 @@ export interface BgForm {
 const KEYS = ['kind', 'id', 'name', 'replaces', 'alongside', 'description', 'startingEquipment', 'features', 'needsHomebrew', 'needsBooks', 'book', 'page', 'tags']
 const none = (): Gives => ({ mods: [], groups: [] })
 
-export const emptyBackground = (): BgForm => ({ name: '', swap: '', of: '', description: '', abilities: [], abilityMode: 'standard', abilityWays: [[]], abilityText: '', skills: [], tool: undefined,
-  featWay: '', feats: [], equipment: [{ items: [], gold: 0 }, { items: [], gold: 50 }], gives: none(), tags: [], actions: [], needs: [], rest: {}, kept: {} })
+export const emptyBackground = (): BgForm => ({ name: '', swap: '', of: '', description: '', abilities: [], abilityMode: 'standard', abilityWays: [[]], abilityText: '', skills: [], expertise: [], languages: [], tool: undefined,
+  featGrants: [], equipment: [{ items: [], gold: 0 }, { items: [], gold: 50 }], gives: none(), tags: [], actions: [], needs: [], rest: {}, kept: {} })
 
 const only = (o: object, keys: string[]) => Object.keys(o).every((k) => keys.includes(k))
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six']
 const BASE = ['name', 'description', 'page', 'short', 'link']
 
+export interface Pick { count: number; from: string[] }
+export interface FeatGrant { way: 'one' | 'choice' | 'any'; feats: string[]; categories: string[]; count: number }
+interface Skills { skills: string[]; skillPick?: Pick; expertise: string[]; expertPick?: Pick }
+interface Languages { languages: string[]; languagePick?: Pick }
+const pickOf = (c: Choice): Pick => ({ count: c.choose ?? 1, from: [...(c.filter ?? [])] })
+const CHOICE_KEYS = ['id', 'name', 'from', 'choose', 'filter', 'grant']
+
+/** Skills, expertise and their choices, or languages and theirs, if that's all a feature gives. */
+function profsOf(ft: Feature): { skills: Skills } | { languages: Languages } | undefined {
+  if (!only(ft, [...BASE, 'effects', 'choices']) || !(ft.effects?.length || ft.choices?.length)) return undefined
+  const fx = ft.effects ?? [], c = ft.choices ?? []
+  if (c.some((x) => !only(x, CHOICE_KEYS))) return undefined
+  const all = (k: 'proficiency' | 'expertise', pre: string) => fx.flatMap((e) => e[k] ?? []).filter((p) => p.startsWith(pre)).map((p) => p.slice(pre.length))
+  const count = fx.reduce((n, e) => n + (e.proficiency?.length ?? 0) + (e.expertise?.length ?? 0), 0)
+  if (fx.some((e) => !only(e, ['proficiency', 'expertise']))) return undefined
+  const skills = all('proficiency', 'skill.'), expertise = all('expertise', 'skill.'), languages = all('proficiency', 'language.')
+  const sp = c.filter((x) => x.from === 'skills' && x.grant !== 'expertise'), ep = c.filter((x) => x.from === 'skills' && x.grant === 'expertise'), lp = c.filter((x) => x.from === 'languages' && !x.grant)
+  if (count === skills.length + expertise.length && sp.length + ep.length === c.length && sp.length < 2 && ep.length < 2)
+    return { skills: { skills, ...(sp[0] ? { skillPick: pickOf(sp[0]) } : {}), expertise, ...(ep[0] ? { expertPick: pickOf(ep[0]) } : {}) } }
+  if (count === languages.length && lp.length === c.length && lp.length < 2) return { languages: { languages, ...(lp[0] ? { languagePick: pickOf(lp[0]) } : {}) } }
+  return undefined
+}
+
 /** which standard part a feature is, if it's one */
-type Part = { skills: string[] } | { tool: ToolPick } | { feats: { way: BgForm['featWay']; ids: string[] } }
+type Part = { skills: Skills } | { languages: Languages } | { tool: ToolPick } | { feats: FeatGrant[] }
 function partOf(ft: Feature): Part | undefined {
   const c = ft.choices ?? [], fx = ft.effects ?? []
   const prof = fx.length === 1 && only(fx[0], ['proficiency']) ? fx[0].proficiency ?? [] : []
-  if (only(ft, [...BASE, 'effects']) && prof.length && prof.every((k) => k.startsWith('skill.'))) return { skills: prof.map((k) => k.slice(6)) }
+  const profs = profsOf(ft)
+  if (profs) return profs
   if (only(ft, [...BASE, 'effects']) && prof.length === 1 && prof[0].startsWith('tool.')) return { tool: { one: prof[0].slice(5) } }
   if (only(ft, [...BASE, 'choices']) && c.length === 1 && c[0].from === 'tools' && !c[0].filter) return { tool: { kind: String(c[0].category ?? ''), ...(c[0].name ? { name: c[0].name } : {}) } }
-  if (only(ft, [...BASE, 'choices', 'requires']) && c.length === 1 && c[0].from === 'feats' && (c[0].choose ?? 1) === 1) {
-    if (c[0].filter?.length) return { feats: { way: c[0].filter.length === 1 ? 'one' : 'choice', ids: [...c[0].filter] } }
-    if (c[0].category === 'origin') return { feats: { way: 'any', ids: [] } }
+  if (only(ft, [...BASE, 'choices', 'requires']) && c.length && c.every((x) => x.from === 'feats' && only(x, ['id', 'name', 'from', 'choose', 'filter', 'category']) && !(x.filter?.length && x.category))) {
+    return { feats: c.map((x): FeatGrant => ({ way: x.filter?.length ? (x.filter.length === 1 ? 'one' : 'choice') : 'any', feats: [...(x.filter ?? [])], categories: x.category === undefined ? [] : [x.category].flat().map(String), count: x.choose ?? 1 })) }
   }
   return undefined
 }
@@ -87,7 +117,10 @@ export function bgForm(d: Record<string, unknown>): BgForm {
   for (const ft of (d.features as Feature[] | undefined) ?? []) {
     const p = partOf(ft), k = p && (Object.keys(p)[0] as keyof BgForm['kept'])
     if (p && k && !f.kept[k]) {
-      if ('feats' in p) { f.featWay = p.feats.way; f.feats = p.feats.ids } else Object.assign(f, structuredClone(p))
+      if ('feats' in p) f.featGrants = structuredClone(p.feats)
+      else if ('skills' in p) Object.assign(f, structuredClone(p.skills))
+      else if ('languages' in p) Object.assign(f, structuredClone(p.languages))
+      else Object.assign(f, structuredClone(p))
       f.kept[k] = ft
     } else if (ft.name === 'Ability Scores' && !f.kept.abilities && readWays(ft)) {
       const ways = readWays(ft)!
@@ -120,19 +153,48 @@ export function bgOf(f: BgForm, reg: Registry): Record<string, unknown> {
     if (kept && JSON.stringify(was) === JSON.stringify(ways) && (f.abilityMode === 'standard' || f.abilityText === (kept.description ?? ''))) parts.push(kept)
     else { const ft = waysFeature(ways, reg, f.abilityMode === 'own' && kept && f.abilityText === (kept.description ?? '') ? '' : f.abilityMode === 'own' ? f.abilityText : ''); if (ft) parts.push(ft) }
   }
-  if (f.skills.length) parts.push(same('skills', { skills: f.skills }) ?? {
-    name: 'Skill Proficiencies', description: names(f.skills, (s) => reg.rules.skills.find((x) => x.id === s)?.name), effects: [{ proficiency: f.skills.map((s) => `skill.${s}`) }],
+  const skillName = (s: string) => reg.rules.skills.find((x) => x.id === s)?.name
+  const langs = (reg.rules.languages ?? []).map((l) => ({ id: l.id ?? slug(l.name), name: l.name })), langName = (s: string) => langs.find((l) => l.id === s)?.name
+  const pick = (p: Pick | undefined) => (p && p.count > 0 ? p : undefined)
+  const sk: Skills = { skills: f.skills, ...(pick(f.skillPick) ? { skillPick: f.skillPick } : {}), expertise: f.expertise, ...(pick(f.expertPick) ? { expertPick: f.expertPick } : {}) }
+  const choiceOf = (id: string, name: string, from: string, p: Pick, grant?: string) => ({ id, name, from, ...(p.count !== 1 ? { choose: p.count } : {}), ...(p.from.length ? { filter: p.from } : {}), ...(grant ? { grant } : {}) }) as Choice
+  /** "two skills of your choice", "one of Arcana or History" */
+  const pickText = (p: Pick, what: [string, string], of: (id: string) => string | undefined) => `${WORDS[p.count] ?? p.count} ${p.from.length ? `of ${names(p.from, of).replace(/ and ([^,]*)$/, ' or $1')}` : `${what[p.count > 1 ? 1 : 0]} of your choice`}`
+  if (sk.skills.length || sk.skillPick || sk.expertise.length || sk.expertPick) parts.push(same('skills', { skills: sk }) ?? {
+    name: 'Skill Proficiencies',
+    description: [[...(sk.skills.length ? [names(sk.skills, skillName)] : []), ...(sk.skillPick ? [pickText(sk.skillPick, ['skill', 'skills'], skillName)] : [])].join(', and ')
+      .replace(/^([a-z])/, (c) => c.toUpperCase()), ...(sk.expertise.length || sk.expertPick ? [`Expertise in ${[...(sk.expertise.length ? [names(sk.expertise, skillName)] : []), ...(sk.expertPick ? [pickText(sk.expertPick, ['skill', 'skills'], skillName)] : [])].join(', and ')}`] : [])]
+      .filter(Boolean).join('. ').concat(sk.skillPick || sk.expertise.length || sk.expertPick ? '.' : ''),
+    ...(sk.skills.length || sk.expertise.length ? { effects: [...(sk.skills.length ? [{ proficiency: sk.skills.map((s) => `skill.${s}`) }] : []), ...(sk.expertise.length ? [{ expertise: sk.expertise.map((s) => `skill.${s}`) }] : [])] } : {}),
+    ...(sk.skillPick || sk.expertPick ? { choices: [...(sk.skillPick ? [choiceOf('skills', 'Skill', 'skills', sk.skillPick)] : []), ...(sk.expertPick ? [choiceOf('expertise', 'Expertise', 'skills', sk.expertPick, 'expertise')] : [])] } : {}),
+  })
+  const lg: Languages = { languages: f.languages, ...(pick(f.languagePick) ? { languagePick: f.languagePick } : {}) }
+  if (lg.languages.length || lg.languagePick) parts.push(same('languages', { languages: lg }) ?? {
+    name: 'Languages',
+    description: [...(lg.languages.length ? [names(lg.languages, langName)] : []), ...(lg.languagePick ? [pickText(lg.languagePick, ['language', 'languages'], langName)] : [])].join(', and ').replace(/^([a-z])/, (c) => c.toUpperCase()) + '.',
+    ...(lg.languages.length ? { effects: [{ proficiency: lg.languages.map((s) => `language.${s}`) }] } : {}),
+    ...(lg.languagePick ? { choices: [choiceOf('languages', 'Language', 'languages', lg.languagePick)] } : {}),
   })
   const tool = f.tool
   if (tool && ('one' in tool ? tool.one : true)) parts.push(same('tool', { tool }) ?? ('one' in tool
     ? { name: 'Tool Proficiency', description: reg.items[tool.one]?.name ?? tool.one, effects: [{ proficiency: [`tool.${tool.one}`] }] }
     : { name: 'Tool Proficiency', description: `Choose one kind of ${toolKindName(tool.kind, tool.name)}.`, choices: [{ id: 'tool', name: toolKindName(tool.kind, tool.name), from: 'tools', ...(tool.kind ? { category: tool.kind } : {}) } as Choice] }))
-  const feats = f.featWay === 'any' ? [] : f.feats.slice(0, f.featWay === 'one' ? 1 : undefined)
-  if (f.featWay && (f.featWay === 'any' || feats.length)) parts.push(same('feats', { feats: { way: f.featWay === 'any' ? 'any' : feats.length === 1 ? 'one' : 'choice', ids: feats } }) ?? {
-    name: 'Origin Feat', requires: 'option.originFeats',
-    description: f.featWay === 'any' ? 'Choose an Origin feat.' : feats.length === 1 ? `${reg.feats[feats[0]]?.name ?? feats[0]}.` : `Choose one: ${names(feats, (x) => reg.feats[x]?.name).replace(/ and ([^,]*)$/, ' or $1')}.`,
-    choices: [{ id: 'feat', name: 'Feat', from: 'feats', ...(f.featWay === 'any' ? { category: 'origin' } : { filter: feats }) } as Choice],
-  })
+  const grants = f.featGrants.map((g): FeatGrant => ({ ...g, feats: g.way === 'any' ? [] : g.feats.slice(0, g.way === 'one' ? 1 : undefined), categories: g.way === 'any' ? g.categories : [] }))
+    .filter((g) => g.way === 'any' || g.feats.length).map((g) => ({ ...g, way: g.way === 'any' ? 'any' : g.feats.length === 1 ? 'one' : 'choice', count: g.way === 'one' || (g.way === 'choice' && g.feats.length === 1) ? 1 : g.count } as FeatGrant))
+  if (grants.length) {
+    const featName = (x: string) => reg.feats[x]?.name ?? x
+    const catName = (c: string) => ({ epic_boon: 'Epic Boon' } as Record<string, string>)[c] ?? c.replace(/_/g, ' ').replace(/\b\w/g, (x) => x.toUpperCase())
+    const originOnly = grants.every((g) => g.way === 'any' ? g.categories.length === 1 && g.categories[0] === 'origin' : g.feats.every((x) => reg.feats[x]?.category === 'origin'))
+    const total = grants.reduce((n, g) => n + g.count, 0)
+    const text = (g: FeatGrant) => g.way === 'one' ? `${featName(g.feats[0])}.`
+      : g.way === 'choice' ? `Choose ${WORDS[g.count] ?? g.count}: ${names(g.feats, featName).replace(/ and ([^,]*)$/, ' or $1')}.`
+      : `Choose ${g.count === 1 ? (/^[AEIOU]/.test(g.categories.length ? catName(g.categories[0]) : 'x') ? 'an' : 'a') : WORDS[g.count] ?? g.count} ${g.categories.length ? `${names(g.categories, catName).replace(/ and ([^,]*)$/, ' or $1')} ` : ''}feat${g.count > 1 ? 's' : ''}.`
+    parts.push(same('feats', { feats: grants }) ?? {
+      name: `${originOnly ? 'Origin ' : ''}Feat${total > 1 ? 's' : ''}`, ...(originOnly ? { requires: 'option.originFeats' } : {}), description: grants.map(text).join(' '),
+      choices: grants.map((g, k) => ({ id: k ? `feat${k + 1}` : 'feat', name: 'Feat', from: 'feats', ...(g.count !== 1 ? { choose: g.count } : {}),
+        ...(g.way === 'any' ? (g.categories.length ? { category: g.categories.length === 1 ? g.categories[0] : g.categories } : {}) : { filter: g.feats }) } as Choice)),
+    })
+  }
   const { effects, choices } = partsOf(f.gives)
   if (effects.length || choices.length) parts.push({ name: f.name.trim(), ...(effects.length ? { effects } : {}), ...(choices.length ? { choices } : {}) })
   const eq = f.equipment.map((o) => ({ items: o.items.map((x) => x.trim()).filter(Boolean), gold: o.gold })).filter((o) => o.items.length || o.gold)

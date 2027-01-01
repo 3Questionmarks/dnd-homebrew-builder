@@ -48,6 +48,7 @@ effects:
   - atLeast: { score.str: 21 }    # raise to at least this
   - proficiency: [skill.athletics, save.wis, armor.heavy, weapon.martial, weapon.rapier, tool.thieves_tools]
   - expertise: [skill.stealth]
+  - proficiencyOrExpertise: [skill.insight]   # proficiency, or Expertise if they're proficient from something else
   - somaticHandsFull: true         # Somatic components with weapons or a Shield in every hand (War Caster)
   - unarmoredAC: "10 + dex + con" # alternative unarmored AC, best one wins
   - override: { proficiencyBonus: "1 + ceil(level / 3)" }  # replace a core rule for this character
@@ -122,6 +123,7 @@ choices:
     from: skills              # ...or generated: skills | abilities | feats
     filter: [athletics, perception]   # limit generated options
     grant: expertise          # skills only: proficiency (default) or expertise
+    ifHave: another           # skills, tools or languages with a filter: gives those, but one they have from elsewhere is swapped for one they choose
   - id: asi
     from: abilities
     amount: 1                 # abilities only: bonus per pick

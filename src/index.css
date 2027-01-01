@@ -3602,3 +3602,4 @@ h5.brew-sub { margin: .4rem 0 0; font-size: .85rem; color: var(--muted); font-we
 .item-found button:hover { background: var(--hover, rgba(255,255,255,.06)); }
 .ways { display: grid; gap: .5rem; }
 .ways-rule input[type=number] { width: 4.5rem; }
+.pick-row input[type=number] { width: 4.5rem; }
