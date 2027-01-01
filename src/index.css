@@ -3375,7 +3375,7 @@ body:not(.popout-window):has(.hot) { padding-bottom: 13rem; }
 .stb-abilities .s2-bonus { white-space: nowrap; }
 /* the empty space around the hotbar's panels passes clicks to the sheet underneath */
 .hot:not(.out), .hot-row, .hot-mid, .hot-top, .hot-have { pointer-events: none; }
-.hot:not(.out) > :not(.hot-row), .hot-row > :not(.hot-mid), .hot-mid > :not(.hot-top), .hot-top > :not(.hot-have), .hot-have > * { pointer-events: auto; }
+.hot:not(.out) > :not(.hot-row, .hot-ghost), .hot-row > :not(.hot-mid), .hot-mid > :not(.hot-top), .hot-top > :not(.hot-have), .hot-have > * { pointer-events: auto; }
 .meld-tag { margin-left: .35rem; opacity: .75; }
 .sinv-row:has(.meld-tag) .sinv-name { opacity: .6; }
 /* ---------- homebrew editor ---------- */
@@ -3639,7 +3639,7 @@ h5.brew-sub { margin: .4rem 0 0; font-size: .85rem; color: var(--muted); font-we
 body:has(.trig-back .cast-card) .dicelog, body:has(.trig-back .cast-card) .quick-dice { z-index: 210; }
 /* what drags onto the hotbar: a press is never a text selection or the browser's own drag */
 .hot-entry, .hot-sq { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
-.hot-entry svg, .hot-sq svg { pointer-events: none; }
+.hot-entry svg, .hot-sq svg, .hot-ghost, .hot-ghost * { pointer-events: none; }
 /* a hotbar menu over the page, as big as the Spells tab's, with the bar above it still in reach */
 .hot-over .hot-card { width: min(34rem, calc(100vw - 2rem)); max-height: calc(100vh - 8rem); }
 .hot-over .hot-card.hot-atk { width: min(48rem, calc(100vw - 2rem)); }
@@ -3647,3 +3647,6 @@ body:has(.hot-over) .hot { z-index: 210; }
 /* a spell's own icon and colour, in its Customize */
 .sp-look { display: grid; gap: .45rem; margin-top: .7rem; } .sp-look > .row { align-items: center; gap: .6rem; }
 .sp-look-now .icon { width: 2.2rem; height: 2.2rem; } .sp-look label { display: flex; align-items: center; gap: .5rem; } .sp-look input[type=search] { flex: 1; }
+/* it ends above the hotbar, and moves by its heading */
+.trig-back.hot-over { padding-bottom: var(--above, 0px); box-sizing: border-box; }
+.hot-over .hot-card { max-height: calc(100vh - var(--above, 0px) - 2rem); } .hot-over .hot-card > header { cursor: move; touch-action: none; }

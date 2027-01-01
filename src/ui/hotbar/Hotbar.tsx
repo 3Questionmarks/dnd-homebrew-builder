@@ -180,14 +180,24 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
   }
 
   /** What has to be answered before it's done. */
+  const [moved, setMoved] = useState({ x: 0, y: 0 }), [shift, setShift] = useState({ x: 0, y: 0 }), [justMoved] = useState(() => ({ current: false })), [clear, setClear] = useState(0)
+  // how much of the screen the bar takes at the bottom, the boxes above its squares too, for a menu to end above it
+  useLayoutEffect(() => {
+    if (!open || open.kind !== 'card' && !('card' in open && open.card)) return
+    const el = root.current, tops = el ? [el, ...el.querySelectorAll('.hot-up > *')].map((x) => x.getBoundingClientRect().top).filter((t) => t > 0) : []
+    setClear(tops.length ? Math.max(0, window.innerHeight - Math.min(...tops)) + 8 : 0)
+  }, [open])
   const card = (id: string, spot: Spot): ReactNode => {
     const e = book.find((x) => x.id === id)
     if (!e) return null
     const close = () => setOpen(null)
     // over the page like the Spells tab's menus, with the bar still in reach; in a popped-out bar, beside it
-    const over = (el: ReactNode) => (pop ? el : inBody(<div className="trig-back hot-over" onClick={close}>{el}</div>))
+    // it ends above the bar, and moves by its heading
+    const over = (el: ReactNode) => (pop ? el : inBody(<div className="trig-back hot-over" style={{ "--above": `${clear}px` } as CSSProperties} onClick={() => { if (!justMoved.current) close() }}>{el}</div>))
+    const moveBy = pull((dx, dy, last) => { const n = { x: moved.x + dx, y: moved.y + dy }; setShift(n); if (last) { setMoved(n); if (Math.hypot(dx, dy) > 3) { justMoved.current = true; setTimeout(() => { justMoved.current = false }, 0) } } })
     return over(
-      <div onClick={(ev) => ev.stopPropagation()} className={`hot-card ${pop ? '' : 'trig-card cast-card'} ${(e.attack && !e.attack.damage) || e.spell?.def.onHit || e.spell?.def.onWeapon?.strike ? 'hot-atk' : ''}`} role="dialog" aria-label={e.name}>
+      <div onClick={(ev) => ev.stopPropagation()} style={pop ? undefined : { translate: `${shift.x}px ${shift.y}px` }}
+        onPointerDown={(ev) => { if (!pop && (ev.target as Element).closest('.hot-card > header') && !(ev.target as Element).closest('button, a, input')) moveBy(ev) }} className={`hot-card ${pop ? '' : 'trig-card cast-card'} ${(e.attack && !e.attack.damage) || e.spell?.def.onHit || e.spell?.def.onWeapon?.strike ? 'hot-atk' : ''}`} role="dialog" aria-label={e.name}>
         <header><strong>{details(e) ? <button className="linkish" title="Details" onClick={details(e)}><ItemText text={e.name} /></button> : <ItemText text={e.name} />}</strong>{e.kind && <small className="muted">{e.spell && !e.spell.bare ? kindText(e.spell.def) : KIND_NAME[e.kind]}{e.attack && e.kind === 'action' && comp.attacksPerAction > 1 ? ` · ${comp.attacksPerAction} attacks${(char.turnUsed?.attacksLeft ?? 0) > 0 ? `, ${char.turnUsed!.attacksLeft} left` : ''}` : ''}</small>}{e.attack?.name && !e.attack.damage && <DefaultStar name={e.attack.name} {...{ char, update }} />}{!prefs.locked && <button className="linkish" aria-label="Change its icon or key" title="Change its icon or key" onClick={() => setOpen({ kind: 'edit', spot, x: open!.x })}>✎</button>}<button className="linkish" aria-label="Close" onClick={close}>✕</button></header>
         {e.why && !e.spell && <small className="hot-why">Can't: {e.why}</small>}
         {e.attack?.name && <div className="hot-hit">{e.sub}</div>}
