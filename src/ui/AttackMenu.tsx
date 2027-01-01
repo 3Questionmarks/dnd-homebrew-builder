@@ -5,7 +5,7 @@ import { GiveConditions } from './GiveConditions'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { compute, type Computed, type ComputedAttack } from '../engine/compute'
 import { itemSpellId } from '../engine/itemSpells'
-import { addDamage, critRuleOf, diceOf, mergeSplit, rerollDie, roll, rollHit, signed, type RollResult } from '../engine/dice'
+import { addDamage, bonusInput, bonusOf, critRuleOf, diceOf, mergeSplit, rerollDie, roll, rollHit, signed, type RollResult } from '../engine/dice'
 import { settingsOf } from '../engine/settings'
 import type { Character, Registry } from '../engine/types'
 import type { Roller } from '../App'
@@ -77,6 +77,8 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   // one-off changes for this attack: +bonus or a set total to hit; extra damage, or damage replaced
   const [hitAdd, setHitAdd] = useState(''), [hitSet, setHitSet] = useState(''), [dmgAdd, setDmgAdd] = useState(''), [dmgSet, setDmgSet] = useState('')
   const [note, setNote] = useState('')
+  // a number, or more damage, added once the roll's seen
+  const [lateHit, setLateHit] = useState(''), [lateDmg, setLateDmg] = useState('')
   // spells cast on the hit: those picked beforehand, and the slot for each
   const [spells, setSpells] = useState<Set<string>>(new Set(initialSpell ? [initialSpell] : [])), [slots, setSlots] = useState<Record<string, Pay>>({})
   const [uses, setUses] = useState<'action' | 'bonus' | 'reaction' | 'free'>(initialUses)
@@ -167,10 +169,10 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
     if (strike) onAct('spell', `casting ${strike.def.name}`)
     onAct('attack', `your ${a.name} attack roll`)
     const shot = await trueShot(reg, comp, picked)
-    const toHit = hitSet.trim() !== '' && !isNaN(+hitSet) ? +hitSet : a.toHit! + (parseInt(hitAdd, 10) || 0) + (shot?.it.bonus ?? 0)
+    const added = bonusOf(hitAdd), toHit = hitSet.trim() !== '' && !isNaN(+hitSet) ? +hitSet : a.toHit! + added.flat + (shot?.it.bonus ?? 0)
     const critRange = critOf(a)
     const t = d20Test(comp, mode === 'auto' ? roller.mode : mode, toHit, K.attackOf(a), a.adv, a.dis)
-    const hit = roll(t.expr, `${strike ? `${strike.def.name}: ` : ''}${a.name} attack${shot && isSpecial(shot) ? ` with ${shot.it.name}` : ''}${t.suffix}`)
+    const hit = roll(`${t.expr}${hitSet.trim() !== '' && !isNaN(+hitSet) ? '' : added.dice}`, `${strike ? `${strike.def.name}: ` : ''}${a.name} attack${shot && isSpecial(shot) ? ` with ${shot.it.name}` : ''}${t.suffix}`)
     roller.push(hit)
     forcedRef.current = forceCrit
     const isCrit = forceCrit || (hit.natural ?? 0) >= critRange
@@ -185,12 +187,16 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
     setRes({ a, shot, faded, hit, dmg: dmg ?? { ...hit, total: 0, detail: 'A natural 1 always misses', split: undefined, label }, crit: isCrit, added: [...extras.map((r) => ({ name: r.name, total: 0, to: 'pre' })), ...cast], later: only && !missed ? { expr, extras } : undefined })
     setChosen(new Set()); setForceCrit(false)
   }
-  // a number, or more damage, added once the roll's seen
-  const [lateHit, setLateHit] = useState(''), [lateDmg, setLateDmg] = useState('')
   const addLate = (to: 'attack' | 'damage') => {
     if (!res) return
     const name = `Added${res.added.some((x) => x.name.startsWith('Added')) ? ` ${res.added.length + 1}` : ''}`
-    if (to === 'attack') { const n = parseInt(lateHit, 10); if (!n) return; setRes({ ...res, added: [...res.added, { name, total: n, to }] }); setLateHit(''); return }
+    if (to === 'attack') {
+      const expr = lateHit.trim().replace(/^\+\s*/, '')
+      if (!expr) return
+      const r = roll(expr, `${res.a.name} attack: added`)
+      if (/d/i.test(expr)) roller.push(r)
+      setRes({ ...res, added: [...res.added, { name, total: r.total, to }] }); setLateHit(''); return
+    }
     if (!lateDmg.trim()) return
     const out = damageRoll(addDamage([lateDmg.trim()], mainType(res.a)), `${res.a.name}: added`, res.crit)
     roller.push(out)
@@ -320,7 +326,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
         <details className="atk-mods" open={!!(hitAdd || hitSet || dmgAdd || dmgSet)}>
           <summary>Change this roll</summary>
           <div className="atk-mod-grid">
-            <label>To hit +<input value={hitAdd} onChange={(e) => setHitAdd(e.target.value.replace(/[^-\d]/g, ''))} placeholder="0" /></label>
+            <label>To hit +<input value={hitAdd} onChange={(e) => setHitAdd(bonusInput(e.target.value))} placeholder="e.g. 1d4" /></label>
             <label>or set to<input value={hitSet} onChange={(e) => setHitSet(e.target.value.replace(/[^-\d]/g, ''))} placeholder={signed(a.toHit!)} className={hitSet ? 'ovr-num' : ''} /></label>
             <label>Damage +<input value={dmgAdd} onChange={(e) => setDmgAdd(e.target.value)} placeholder="e.g. 1d6 fire" /></label>
             <label>or replace with<input value={dmgSet} onChange={(e) => setDmgSet(e.target.value)} placeholder={two && a.altDamage ? a.altDamage : a.damage} className={dmgSet ? 'ovr-num' : ''} /></label>
@@ -418,8 +424,8 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
             )}
             <div className="atk-add-after">
               <strong>Add to it</strong>
-              {!miss && <label>To hit +<input value={lateHit} placeholder="0" onChange={(e) => setLateHit(e.target.value.replace(/[^-\d]/g, ''))} onKeyDown={(e) => e.key === 'Enter' && addLate('attack')} /></label>}
-              {!miss && <button disabled={!parseInt(lateHit, 10)} onClick={() => addLate('attack')}>Add</button>}
+              {!miss && <label>To hit +<input value={lateHit} placeholder="e.g. 1d4" onChange={(e) => setLateHit(bonusInput(e.target.value))} onKeyDown={(e) => e.key === 'Enter' && addLate('attack')} /></label>}
+              {!miss && <button disabled={!bonusOf(lateHit).dice && !bonusOf(lateHit).flat} onClick={() => addLate('attack')}>Add</button>}
               {!noDmg && <label>Damage +<input value={lateDmg} placeholder="e.g. 1d6 fire" onChange={(e) => setLateDmg(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addLate('damage')} /></label>}
               {!noDmg && <button disabled={!lateDmg.trim()} onClick={() => addLate('damage')}>Add</button>}
             </div>

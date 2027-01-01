@@ -3632,3 +3632,8 @@ h5.brew-sub { margin: .4rem 0 0; font-size: .85rem; color: var(--muted); font-we
 .atk-add-after label, .hot-card .atk-add-after label { flex-direction: row; }
 .src-head { margin: .5rem 0 .2rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .src-book { padding-left: .2rem; }
+/* one spell attack's numbers side by side */
+.sp-one { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; } .sp-one.sp-one-dmg { grid-template-columns: 1fr; }
+.sp-one .atk-num b { font-size: 2rem; line-height: 1.1; } .sp-one .sp-hit-num { display: inline-flex; flex-direction: column; align-items: center; }
+/* while a cast or attack menu is open, the dice log and quick dice stay in reach, to roll a d4 to add */
+body:has(.trig-back .cast-card) .dicelog, body:has(.trig-back .cast-card) .quick-dice { z-index: 210; }

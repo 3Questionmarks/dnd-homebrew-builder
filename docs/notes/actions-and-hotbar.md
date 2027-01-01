@@ -24,7 +24,7 @@
 
 ## Attacking
 - The Attack menu (`src/ui/AttackMenu.tsx`) is in two columns, the weapons and what they fire on the left and how it's rolled on the right, and becomes one column where there's no room. On the hotbar its card is as wide. The result goes under both, in the same menu, brought into sight.
-- A spell's casting menu looks the same once it's rolled, as 3Questionmarks asked: its damage line, description, Roll and Add stay, and the rolls go in a box of their own under them (`src/ui/spells/SpellResult.tsx`), not in a pop-up. Rerolls use Roll and Add as they are (all of it, or only the damage); what's typed in Add after the roll is offered as "Add … to this roll"; Bardic Inspiration; up to five earlier rolls to go back to. Done closes it. Rerolling isn't another attack.
+- A spell's casting menu looks the same once it's rolled, as 3Questionmarks asked: its damage line, description, Roll and Add stay, and the rolls go in a box of their own under them (`src/ui/spells/SpellResult.tsx`), not in a pop-up. Rerolls use Roll and Add as they are (all of it, or only the damage); what's typed in Add after the roll is offered as "Add … to this roll"; Bardic Inspiration; up to five earlier rolls to go back to. Any spell that rolls damage stays open (Fireball too). Reroll has Attack only (damage stays unless the new roll turns a hit into a miss or a critical hit), and every die, d20s included, rerolls on its own. To hit + takes dice as well as numbers ("1d4", for Bless and the like), and Damage + takes plain numbers. The dice log and quick dice stay clickable while the menu is open, to roll something to add. Done closes it. Rerolling isn't another attack.
 - Both results can have a number added to hit, or more damage, once the roll has been seen.
 
 ## Ready

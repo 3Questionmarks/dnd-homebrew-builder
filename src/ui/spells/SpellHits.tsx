@@ -18,6 +18,19 @@ function SpellHits({ spell, hits, heals = [], foot }: { spell: string; hits: Spe
 export function HitRows({ spell, hits, heals = [] }: { spell: string; hits: SpellHit[]; heals?: Healing[] }) {
   const attacks = hits.some((h) => h.hit), short = (n: string) => { const x = n.slice(spell.length).replace(/^:? /, ''); return x ? x[0].toUpperCase() + x.slice(1) : heals.length ? 'Damage' : spell }
   const all = !attacks && hits.length > 1 && hits.every((h) => h.damage) ? hits.reduce((n, h) => n + h.damage!.total, 0) : 0
+  // one attack or one lot of damage: its numbers side by side, as the Attack menu has them
+  if (hits.length === 1 && !heals.length) {
+    const h = hits[0], d = h.damage, one = d?.split?.length === 1 ? d.split[0].type : ''
+    return <div className={`sp-one ${attacks ? '' : 'sp-one-dmg'}`}>
+      {attacks && h.hit && <div className={`atk-num ${h.crit ? 'crit' : h.miss ? 'miss' : ''}`}><span className="s2-label">To hit</span>
+        <Num r={h.hit} total={<b className={h.hit.natural === 20 ? 'die-max' : h.hit.natural === 1 ? 'die-min' : ''}>{h.hit.total}</b>} />
+        <small>{h.crit ? 'Critical hit! · ' : h.miss ? 'Natural 1: miss · ' : ''}d20 rolled {h.hit.natural ?? '?'}</small></div>}
+      <div className="atk-num"><span className="s2-label">Damage</span>
+        {d ? <Num r={d} total={<b><RollTotal expr={d.expr} total={d.total} label={d.label} /></b>} /> : <b>—</b>}
+        {d && (one && one !== 'other' ? <small className={`dmg-${one}`}>{one}</small> : <small><SplitTotals split={d.split} /></small>)}
+        {h.save && <small className="muted">{h.save}</small>}</div>
+    </div>
+  }
   return <>
     {hits.length + heals.length > 0 && <table className="sp-hits atk-result"><thead><tr><th />{attacks && <th>To hit</th>}<th>{!heals.length ? 'Damage' : hits.length ? 'Result' : 'Healing'}</th></tr></thead>
       <tbody>{hits.map((h, i) => { const d = h.damage, one = d?.split?.length === 1 ? d.split[0].type : ''
