@@ -1,3 +1,4 @@
+import { SpellMark } from '../spells/SpellMark'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Roller } from '../../App'
@@ -176,7 +177,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
     const isOpen = (open?.kind === 'card' && open.id === e.id) || (open?.kind === 'folder' && open.card === e.id && spot.at !== undefined)
     return <button key={key} data-spot={key} className={`hot-sq ${e.kind ?? 'free'} ${e.why ? 'cant' : ''} ${e.lit ? 'lit' : ''} ${isOpen ? 'open' : ''} ${glow && e.res === glow ? 'glow' : ''} ${cls}`} {...tips.tip(e.id)} aria-label={e.name} onPointerDown={grab(cell, spot)} onKeyDown={wipe} onContextMenu={menu}
       onClick={(ev) => { if (!dragged() && !place()) press(e, ev.currentTarget, spot) }}>
-      <Icon name={iconOf(cell, e)} tint={e.tint} color={cell.color} />{e.mark && <i>{e.mark}</i>}{(e.times ?? 0) > 1 ? <b>×{e.times}</b> : e.count !== undefined && e.count !== Infinity && <b>{e.count}</b>}{e.test && <b className="mod">{signed(e.test.mod)}</b>}{num}</button>
+      {e.spell && !cell.icon ? <SpellMark def={e.spell.def} tint={cell.color ?? e.tint} /> : <Icon name={iconOf(cell, e)} tint={e.tint} color={cell.color} />}{e.mark && <i>{e.mark}</i>}{(e.times ?? 0) > 1 ? <b>×{e.times}</b> : e.count !== undefined && e.count !== Infinity && <b>{e.count}</b>}{e.test && <b className="mod">{signed(e.test.mod)}</b>}{num}</button>
   }
 
   /** What has to be answered before it's done. */

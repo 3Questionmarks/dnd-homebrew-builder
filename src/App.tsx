@@ -1,3 +1,4 @@
+import { setRuneLook } from './ui/spells/runeLook'
 import { tempStarted } from './engine/tempGiven'
 import { SheetFight } from './ui/Fight'
 import { OwnPartyQuests } from './ui/PartyQuests'
@@ -144,6 +145,7 @@ export default function App() {
   applyDamageColors(look.damageColors)
   applyTheme(look.themeColors)
   applyUiColours(look.uiColors, look.themeColors, look.plainIcons)
+  setRuneLook(look.spellRunes, look.runeStyle)
   applyBackground(look.sheetBackground, look.themeColors)
   setDice(look.dice, look.themeColors, comp?.stat('critRange') ?? 20)
   document.documentElement.style.setProperty('--effect-color', look.historyColors.effectName)

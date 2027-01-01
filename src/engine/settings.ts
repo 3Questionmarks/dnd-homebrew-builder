@@ -1,3 +1,4 @@
+import { RUNE_DEFAULT } from './runes'
 import { deathLevel, levelsFor, type ExhRule } from './exhaustion'
 const exhRuleOf = (o: Record<string, unknown>): ExhRule => (['r2014', 'homebrew', 'custom'].includes(String(o.exhaustionRule)) ? o.exhaustionRule as ExhRule : 'r2024')
 import { DEFAULT_CALENDAR } from './calendar'
@@ -73,6 +74,8 @@ export function settingsOf(char: Character, reg: Registry): CharacterSettings {
     hotbarAsk: s.hotbarAsk ?? 'always',
     hotbarOnly: s.hotbarOnly ?? false,
     plainIcons: s.plainIcons ?? false,
+    spellRunes: s.spellRunes ?? false,
+    runeStyle: { ...RUNE_DEFAULT, ...s.runeStyle },
     spellsTab: s.spellsTab ?? true,
     spells: s.spells,
     hotbarSlots: s.hotbarSlots,

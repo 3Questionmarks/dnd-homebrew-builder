@@ -1,3 +1,4 @@
+import { SpellMark } from './SpellMark'
 import { useEffect, useState } from 'react'
 import { ColorInput } from '../ColorInput'
 import { Icon, type IconName } from '../Icon'
@@ -14,7 +15,7 @@ import { inBody } from '../InBody'
 import { ItemText } from '../ItemText'
 import { Pips } from '../Pips'
 import { DamageOf, RichDoc, SourceSuffix } from '../RichText'
-import { spellIcon, abbrOf, capital, freeText, fromText, kindText, oneType, areaOf, rangeOf, timeOf } from './show'
+import { abbrOf, capital, freeText, fromText, kindText, oneType, areaOf, rangeOf, timeOf } from './show'
 import { AbilityOptions, MadeFields, num, OwnFields, words } from './SpellForm'
 
 export function useEscape(onClose: () => void) {
@@ -87,7 +88,8 @@ function SpellLook({ def, edit, mark, set }: { def: MySpell['def']; edit: SpellE
   const [find, setFind] = useState(''), q = find.trim().toLowerCase()
   const own = { ...def, icon: undefined, tint: undefined }, all = (Object.keys(ICON_CREDITS) as IconName[]).filter((n) => !q || ICON_CREDITS[n].title.toLowerCase().includes(q))
   return <div className="sp-look">
-    <div className="row tight"><span className="sp-look-now"><Icon name={spellIcon(def)} tint={spellTint(def)} /></span>
+    <div className="row tight"><span>Picture {mark('rune')}</span><span className="seg">{([[undefined, 'As in settings'], [false, 'Icon'], [true, 'Spell writing']] as const).map(([v, name]) => <button key={name} className={edit.rune === v ? 'on' : ''} aria-pressed={edit.rune === v} onClick={() => set({ rune: v })}>{name}</button>)}</span></div>
+    <div className="row tight"><span className="sp-look-now"><SpellMark def={def} /></span>
       <label>Colour {mark('color')}<ColorInput value={edit.color ?? shownColour(spellTint(own))} onChange={(color) => set({ color })} aria-label="Icon colour" /></label>
       {edit.color && <button className="small" onClick={() => set({ color: undefined })}>Its own colour</button>}
       {edit.icon && <button className="small" onClick={() => set({ icon: undefined })}>Its own icon</button>}</div>

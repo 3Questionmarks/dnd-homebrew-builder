@@ -1,10 +1,10 @@
+import { SpellMark } from './SpellMark'
 import type { Caster } from '../../engine/casters'
 import { useState } from 'react'
 import { signed, untyped } from '../../engine/dice'
 import { levelName, rollsAt, spellsOf, waysToPay, type CastRolls, type MySpell } from '../../engine/spells'
 import { diceTip, statTip } from '../calcTip'
 import { AttackMenu } from '../AttackMenu'
-import { Icon } from '../Icon'
 import { inBody } from '../InBody'
 import { ItemText } from '../ItemText'
 import { Line } from '../Line'
@@ -16,8 +16,7 @@ import { useGrip } from '../useGrip'
 import { fits, passes, tagsOf, type SpellFilter } from '../../engine/spellFilter'
 import { AddSpell } from './AddSpell'
 import { CastCard, HitOrDc, type SpellDoing } from './CastCard'
-import { spellTint } from '../iconTint'
-import { abilityName, areaOf, capital, foundOf, freeText, fromText, inShort, kindText, rangeOf, spellIcon, timeOf } from './show'
+import { abilityName, areaOf, capital, foundOf, freeText, fromText, inShort, kindText, rangeOf, timeOf } from './show'
 import { Ongoing, OngoingButton } from './Ongoing'
 import { resultsOf, rollSpell } from './rollSpell'
 import { SpellFilters } from './SpellFilters'
@@ -78,7 +77,7 @@ export function SpellsTab({ onStat, ...props }: SpellDoing & { onStat: (id: stri
     return (
       <tr key={s.key} className={out ? 'sp-out' : undefined}>
         <td className="sp-go"><button className={`act-use ${s.item?.on ? 'on' : ''}`} onClick={() => setCasting(s.key)}>{s.item?.on ? 'Active' : 'Cast'}</button></td>
-        <td className="s2-att-name clickable" onClick={() => setOpen(s.key)}><Icon name={spellIcon(def)} tint={spellTint(def)} /> <strong className={Object.keys(s.edit).some((k) => k !== 'note' && k !== 'ability') ? 'ovr' : ''}>{def.name}</strong>
+        <td className="s2-att-name clickable" onClick={() => setOpen(s.key)}><SpellMark def={def} /> <strong className={Object.keys(s.edit).some((k) => k !== 'note' && k !== 'ability') ? 'ovr' : ''}>{def.name}</strong>
           {def.concentration && <abbr className="sp-tag" title="Concentration">C</abbr>}{def.ritual && <abbr className="sp-tag" title="Ritual">R</abbr>}
           <small className="muted block">{s.item ? <button className="linkish" onClick={(e) => { e.stopPropagation(); setItem(s.item!.uid) }}><ItemText text={from} /></button> : from}{left && ` · ${left}`}{s.edit.note && ` · ${s.edit.note}`}</small>
           {s.free && <span className="act-uses" onClick={(e) => e.stopPropagation()}><Pips r={s.free} char={char} update={update} /><small className="muted">{freeText(s.free)}</small></span>}</td>
@@ -128,7 +127,7 @@ export function CastDialog({ s, onClose, onName, held, long, ...props }: SpellDo
   return inBody(
     <div className="trig-back" onClick={onClose} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
       <div className="trig-card cast-card" role="dialog" aria-label={`Cast ${s.def.name}`} onClick={(e) => e.stopPropagation()}>
-        <header className="cast-head"><Icon name={spellIcon(s.def)} tint={spellTint(s.def)} /><div><h3>{onName ? <button className="linkish" title="Details" onClick={onName}>{s.def.name}</button> : s.def.name}</h3>
+        <header className="cast-head"><SpellMark def={s.def} /><div><h3>{onName ? <button className="linkish" title="Details" onClick={onName}>{s.def.name}</button> : s.def.name}</h3>
           <small className="muted">{[!s.bare && kindText(s.def), fromText(s, props.reg)].filter(Boolean).join(' · ')}</small></div></header>
         <CastCard {...props} s={s} held={held} long={long} onDone={onClose} onCancel={onClose} />
       </div>

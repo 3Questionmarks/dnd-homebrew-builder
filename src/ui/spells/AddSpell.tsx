@@ -1,13 +1,12 @@
+import { SpellMark } from './SpellMark'
 import { useMemo, useState } from 'react'
 import { changeOwn, timeName } from '../../engine/spells'
 import { fits, passes, type SpellFilter } from '../../engine/spellFilter'
 import type { OwnSpell, SpellDef } from '../../engine/types'
 import type { TabProps } from '../common'
-import { Icon } from '../Icon'
 import { inBody } from '../InBody'
 import { RichDoc } from '../RichText'
-import { spellTint } from '../iconTint'
-import { capital, inShort, kindText, rangeOf, spellIcon } from './show'
+import { capital, inShort, kindText, rangeOf } from './show'
 import { SpellFilters } from './SpellFilters'
 import { MadeFields, OwnFields } from './SpellForm'
 import { useEscape } from './SpellPanel'
@@ -32,7 +31,7 @@ export function AddSpell({ char, update, comp, reg, onClose }: TabProps & { onCl
         <header><h3>{def ? def.name || 'New spell' : 'Add spell'}</h3><button type="button" className="linkish" onClick={onClose} aria-label="Close">✕</button></header>
         {!def ? <>
           <SpellFilters reg={reg} list={every} value={filter} onChange={setFilter} find={find} onFind={setFind} autoFocus onEnter={() => { if (list.length === 1 || (q && list.length)) setPicked(list[0]) }} />
-          <div className="sp-list">{list.map((s) => <button type="button" key={s.id} className="sp-pick" onClick={() => setPicked(s)}><Icon name={spellIcon(s)} tint={spellTint(s)} /><span>{s.name}</span><small className="muted">{has.has(s.id) ? 'Known · ' : ''}{[kindText(s), capital(timeName(s)), s.range && inShort(rangeOf(s, comp))].filter(Boolean).join(' · ')}</small></button>)}{!list.length && <p className="muted">No spells match.</p>}</div>
+          <div className="sp-list">{list.map((s) => <button type="button" key={s.id} className="sp-pick" onClick={() => setPicked(s)}><SpellMark def={s} /><span>{s.name}</span><small className="muted">{has.has(s.id) ? 'Known · ' : ''}{[kindText(s), capital(timeName(s)), s.range && inShort(rangeOf(s, comp))].filter(Boolean).join(' · ')}</small></button>)}{!list.length && <p className="muted">No spells match.</p>}</div>
           <div className="row"><button type="button" onClick={() => setMade({ name: find.trim(), level: 1, time: 'action' })}>Create custom spell</button></div>
         </> : <>
           <div className="sp-scroll">

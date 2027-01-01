@@ -3664,3 +3664,19 @@ body:has(.hot-over) .hot { z-index: 210; }
 .hot-menu-corner.se { right: 2px; bottom: 2px; cursor: nwse-resize; border-right-width: 2px; border-bottom-width: 2px; border-bottom-right-radius: 6px; }
 .hot-menu-corner:hover { border-color: var(--accent2); }
 .hot-over .hot-card > header { padding: .6rem 1.1rem 0; }
+/* spell writing: drawn lines, thin however big it's shown */
+svg.rune { fill: none; overflow: visible; } svg.rune path, svg.rune circle { vector-effect: non-scaling-stroke; }
+.rune-lines path { stroke: currentColor; stroke-linecap: round; }
+.rune-guides path { stroke: currentColor; stroke-width: .5px; opacity: .16; }
+.rune-dots circle { fill: var(--panel); stroke: currentColor; stroke-width: .8px; opacity: .8; } .rune-dots circle.first { fill: currentColor; }
+.rune-samples { display: flex; flex-wrap: wrap; gap: .8rem; margin: .4rem 0 .6rem; }
+.rune-samples figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: .2rem; }
+.rune-samples figcaption { font-size: .78rem; color: var(--muted); }
+svg.rune-big { width: 4.4rem; height: 4.4rem; }
+.rune-templates { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: flex-end; }
+.rune-templates button { display: flex; flex-direction: column; align-items: center; gap: .15rem; padding: .35rem .5rem; font-size: .75rem; }
+.rune-templates button svg { width: 2.4rem; height: 2.4rem; }
+.rune-templates button.on { outline: 2px solid var(--accent); }
+.rune-key { display: flex; flex-wrap: wrap; gap: .7rem; font-size: .8rem; margin: -.2rem 0 .3rem; justify-content: flex-end; }
+.rune-key i { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .3rem; vertical-align: -.05rem; }
+svg.icon.rune .rune-guides path { opacity: .08; }
