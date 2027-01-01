@@ -63,7 +63,7 @@
 - The species form has what a species has in the books: creature type, size (one, or several such as "Small or Medium"), Speed, other speeds (feet, or equal to its Speed), senses, facts for Details, lore and names for the random name button.
 - It shares the background form's sections (ability scores, proficiencies, languages, a tool, feats, Benefits), so older and homebrew species can give those; 2024 species leave them empty. Other features are its traits, as action cards.
 - It reads the app's species back unchanged, features in the order they were written, so "start from a copy" works for all of them.
-- Several sizes are shown as written; the Build page doesn't ask which one, for Humans either.
+- A species of several sizes ("Medium or Small") gets a Size trait with a choice of them (`sizeFeature`, key `species:<id>/size/size`), unless it has a trait with the id `size` of its own. The character's size (`sizeOf`) is the one picked, or the first until one is; carrying capacity and the Build page's Details follow it.
 
 ## Effects of your own
 

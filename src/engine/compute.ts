@@ -242,6 +242,20 @@ export function applyAdjust(char: { statAdjust?: Character['statAdjust'] }, name
 
 /** Movement types besides walking; each is a stat `speed.<kind>` (0 = none). Effects add or set them, e.g. set: { speed.fly: "speed" }. */
 export const SPEED_KINDS = ['climb', 'swim', 'fly', 'burrow']
+/** The sizes a species can be: "Medium or Small" is two. */
+export const sizesOf = (sp?: { size?: string }) => (sp?.size ?? '').split(/\s+or\s+|,\s*/).map((x) => x.trim()).filter((x) => /^(tiny|small|medium|large|huge|gargantuan)$/i.test(x))
+/** For a species of more than one size, the trait that asks which. */
+export function sizeFeature(sp?: { size?: string; features: Feature[] }): Feature | undefined {
+  const sizes = sizesOf(sp)
+  if (sizes.length < 2 || sp!.features.some((f) => (f.id ?? slug(f.name)) === 'size')) return undefined
+  return { id: 'size', name: 'Size', description: `${sizes.join(' or ')}, your choice.`, choices: [{ id: 'size', name: 'Size', options: sizes.map((n) => ({ id: slug(n), name: n })) }] }
+}
+/** The character's size: the one picked, where its species has a choice, else its species' (Medium without one). */
+export function sizeOf(char: { speciesId?: string; choices: Record<string, string[]> }, reg: { species: Record<string, { size?: string }> }): string {
+  const sp = char.speciesId ? reg.species[char.speciesId] : undefined, sizes = sizesOf(sp)
+  const picked = char.choices[`species:${char.speciesId}/size/size`]?.[0]
+  return sizes.find((x) => x.toLowerCase() === picked) ?? sizes[0] ?? sp?.size ?? 'Medium'
+}
 export const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder']
 export const DEFENSE_KINDS: [string, string][] = [['resist', 'Resistances'], ['immune', 'Immunities'], ['vulnerable', 'Vulnerabilities'], ['conditionImmune', 'Condition immunities']]
 /** Special senses; each is a stat `sense.<kind>` in feet (0 = none). */
@@ -510,6 +524,9 @@ export function compute(char0: Character, reg: Registry): Computed {
   const walkAll = () => {
   for (const f of reg.rules.features ?? []) walkFeature(f, 'rules', 'Core rules')
   if (sp) {
+    // more than one size ("Medium or Small"): the player picks one
+    const size = sizeFeature(sp)
+    if (size) walkFeature(size, `species:${sp.id}`, sp.name)
     for (const f of sp.features) walkFeature(f, `species:${sp.id}`, sp.name, 0, Infinity, { book: sp.book, link: sp.link })
     if (sp.languages?.length) effects.push({ effect: { proficiency: sp.languages.map((l) => `language.${slug(l)}`) }, source: sp.name, key: `species:${sp.id}` })
   }
@@ -884,7 +901,7 @@ export function compute(char0: Character, reg: Registry): Computed {
     if (name === 'carried') return carriedWeight()
     if (name === 'carryMult') {
       // 2024 PHB Carrying Capacity table: Tiny ×½, Small/Medium ×1, Large ×2, Huge ×4, Gargantuan ×8
-      const size = String(sp?.size ?? 'Medium')
+      const size = sizeOf(char, reg)
       return /gargantuan/i.test(size) ? 8 : /huge/i.test(size) ? 4 : /large/i.test(size) ? 2 : /tiny/i.test(size) ? 0.5 : 1
     }
     if (name.startsWith('option.')) return optionVar(name, settings, reg)
