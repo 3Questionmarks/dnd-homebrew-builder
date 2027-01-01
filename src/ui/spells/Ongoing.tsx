@@ -1,3 +1,4 @@
+import { SpellMark } from './SpellMark'
 import { because } from '../../engine/why'
 import { useState } from 'react'
 import { roll, untyped } from '../../engine/dice'
@@ -14,8 +15,7 @@ import { reachable } from '../UseOn'
 import { HitOrDc, type SpellDoing } from './CastCard'
 import { attackKeys, resultsOf, rollSpell } from './rollSpell'
 import { changesOf, PLAIN, RollTweaks } from './RollTweaks'
-import { spellTint } from '../iconTint'
-import { abilityName, spellIcon } from './show'
+import { abilityName } from './show'
 import { showHits } from './SpellHits'
 import { afterHits, pushAll, TableResults } from './SpellTables'
 import { rollTable } from '../../engine/spellTables'
@@ -88,7 +88,7 @@ export function Ongoing({ at, className = '', ...props }: SpellDoing & { /** whe
     <div className={`going ${className}`} role="group" aria-label="Active spells">
       {l && <LongRow {...props} l={l} ready={!!mine} onCast={() => setFinishing(true)} />}
       {list.map((o) => <div key={o.id} className="going-spell">
-        <span className="going-name"><Icon name={spellIcon(o.def)} tint={spellTint(o.def)} /> <strong>{o.name}</strong>{o.to && <small className="muted"> on {o.to}</small>}{o.left > 0 && <small className="muted"> · {timesLeft([o.left], units)}</small>}</span>
+        <span className="going-name"><SpellMark def={o.def} /> <strong>{o.name}</strong>{o.to && <small className="muted"> on {o.to}</small>}{o.left > 0 && <small className="muted"> · {timesLeft([o.left], units)}</small>}</span>
         <span className="going-acts">{o.acts.map((a) => { const p = a.rolls?.parts[0]
           return <button key={a.l.name} type="button" className="going-act" disabled={!!a.why} title={[a.l.name, a.l.takes && TAKES[a.l.takes], a.l.note, p?.save && `DC ${a.s.dc.total} ${abilityName(reg, p.save)} saving throw${p.saved === 'half' ? ', half damage on a success' : ''}`, a.why && `Can't: ${a.why}`].filter(Boolean).join('\n')}
             onClick={() => (p?.attack ? setAsking({ id: o.id, name: a.l.name }) : go(o, a))}>

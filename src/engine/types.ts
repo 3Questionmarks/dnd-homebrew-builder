@@ -995,6 +995,8 @@ export interface SpellDef extends SpellPart {
   /** its icon and colour, instead of those of its damage type or school */
   icon?: string
   tint?: string
+  /** a character's choice, from its edits: its spell writing (true) or its icon (false) */
+  rune?: boolean
   /** the classes with it on their list */
   classes?: string[]
   /** action, bonus, reaction, or a time in words ("10 minutes") */
@@ -1182,6 +1184,8 @@ export interface SpellEdit {
   /** its icon and colour on the sheet and the hotbar */
   icon?: string
   color?: string
+  /** its spell writing instead of its icon (true), its icon (false), or as the settings say */
+  rune?: boolean
 }
 /** How many free uses: a number, the Proficiency Bonus ("prof") or an ability modifier (its id, at least 1). */
 export interface FreeUses { by: 'number' | 'prof' | string; /** with by: number, how many: a number or a formula */ n?: Formula; per: 'short' | 'long' | 'dawn' | 'never' }
@@ -2075,6 +2079,9 @@ export interface CharacterSettings {
   hotbarOnly: boolean
   /** The icons of actions, spells and items take the colour of the text around them. */
   plainIcons: boolean
+  /** Spells show their spell writing (engine/runes.ts) instead of an icon, unless one says otherwise; and how it's drawn. */
+  spellRunes: boolean
+  runeStyle: import('./runes').RuneStyle
   /** The character's own, not a rule: what's on its hotbar (engine/hotbar.ts). Missing until it's first opened. */
   hotbarSlots?: import('./hotbar').HotbarSlots
   /** Show the sheet's Spells tab. Without it, spells are cast from the hotbar. */

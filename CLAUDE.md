@@ -56,7 +56,7 @@ One live Supabase project holds real players' characters, on a plan without auto
 
 - The app's defaults are the normal 2024 rules. House rules are options that start off.
 - Never the browser's `alert`, `confirm` or `prompt`: `ask()` and `tell()` from `src/ui/Ask.tsx`.
-- No AI-generated art, and no pictures drawn in code. No AI or code-generated sounds.
+- No AI-generated art, and no pictures drawn in code (spell writing is the one exception, see the spells note). No AI or code-generated sounds.
 - As little helper text as possible.
 - Anything that changes Hit Points, conditions or effects goes through `because()` in `src/engine/why.ts`.
 - A new number on screen gets a tooltip that says what adds up to it.

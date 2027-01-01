@@ -1,3 +1,4 @@
+import { RUNE_VIDEO } from './spells/RuneSettings'
 import { Icon, type IconName } from './Icon'
 import { LICENCES, SOUND_CREDITS, SOUND_MAKER, sourceOf } from '../sound/credits'
 import { ARTISTS, ICON_CREDITS, ICON_LICENCE, ICON_SITE, type Artist } from './iconCredits'
@@ -11,6 +12,10 @@ export function Credits() {
     <section className="card credits">
       <h2>Spell texts</h2>
       <p>This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <Out href="https://www.dndbeyond.com/srd">dndbeyond.com/srd</Out>. The SRD 5.2.1 is licensed under the <Out href="https://creativecommons.org/licenses/by/4.0/legalcode">Creative Commons Attribution 4.0 International License</Out>. Keyword marks were added.</p>
+    </section>
+    <section className="card credits">
+      <h2>Spell writing</h2>
+      <p>Spell symbols are drawn by <Out href={RUNE_VIDEO}>The Gorilla of Destiny's spell writing system</Out> ("How to Write Spells"), used with credit as they ask.</p>
     </section>
     <section className="card credits">
       <h2>Icon credits</h2>

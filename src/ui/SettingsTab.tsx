@@ -1,3 +1,4 @@
+import { RuneSettings } from './spells/RuneSettings'
 import { CardPictures } from './CardPictures'
 import { ColorInput } from './ColorInput'
 import { GiftSettings } from './Gifts'
@@ -173,6 +174,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
       <ColourCard title={title} note={note} list={list} value={saved[key]} onChange={(v) => setCosmetic({ [key]: v })} />
     const ui = (title: string, id: keyof typeof UI_COLOURS, note?: string) =>
       colours(title, 'uiColors', UI_COLOURS[id].map((c) => ({ ...c, color: uiDefault(c, theme) })), note)
+    const runeCard = <RuneSettings on={saved.spellRunes} style={saved.runeStyle} onChange={setCosmetic} />
     const groups: [name: string, cards: React.ReactNode][] = [
       ['Theme', <>
         <ThemeColours value={theme} onChange={(themeColors) => setCosmetic({ themeColors })} />
@@ -238,6 +240,7 @@ export function SettingsTab({ char, update, reg, fullReg, draft, setDraft, mode,
           ]} />
         </section>
       </>],
+      ['Spell writing', runeCard],
       ['Dice', <DiceSettings value={saved.dice} theme={theme} onChange={(dice) => setCosmetic({ dice })} />],
       ['Character colours', <>
         {colours('Ability colours', 'abilityColors', reg.rules.abilities.map((a) => ({ id: a.id, name: a.name, color: onTheme(a.color ?? '#9aa0ab', theme) })))}
