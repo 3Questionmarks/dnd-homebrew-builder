@@ -48,10 +48,11 @@
 
 ## Backgrounds of your own
 
+- Two proficiency modifiers for when the character already has it from something else: "Proficiency, or Expertise if they have it" (`proficiencyOrExpertise`), and "Proficiency, or another of their choice if they have it" (a choice with `ifHave: another`, which gives the ones they don't have and asks for others in place of the rest). "Have it" goes by the character's other features, not by this one.
 - The background form starts from the 2024 rules and lets homebrew go past them:
   - Ability Scores: the usual +2 and +1 or +1 to each of the abilities picked (normally three), or its own: set changes (Strength +1), scores to choose (two of these four, each +1; any amount, below 0 lowers), and every other score; or several such ways, one to choose. Scores chosen in one way must be different from each other. "Every other score" is written as a change to every score, with the chosen ones taking it back, so their chips show `shownAmount`, the real total.
-  - Skills, and a tool (one, or a choice of a kind).
-  - A feat: one, a choice between several, or any Origin feat.
+  - Skills, Expertise and languages: some it always gives, and a number to choose, from a list or from any. A tool: one, or a choice of a kind.
+  - Feats: as many as it likes, each a set feat, a choice of some, or any feat of some kinds (Origin, General, Racial, Epic Boon…), with how many to choose. It's called "Origin Feat" and needs the origin feats rule option only when every feat it gives is an Origin feat.
   - Equipment as any number of options (A, B, C…), each items and GP. Items are found by searching the app's items; a name that isn't one is kept as written.
   - Benefits: any modifier, spells or choice a feat can give (a resistance, languages…), kept in a feature named after the background.
   - Tags, shown on its card on the Build page. Other features use the feat form's action cards.

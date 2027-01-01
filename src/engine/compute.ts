@@ -431,10 +431,19 @@ export function compute(char0: Character, reg: Registry): Computed {
     const [kind, id] = head.split(':')
     return kind === 'subclass' ? [head, `class:${reg.subclasses[id]?.class}`] : [head]
   }
+  // proficiencies found by the first walk, and where: "or another if you have it" asks for another in place of one had from elsewhere
+  let profsBefore: { key?: string; prof: string[] }[] = []
+  const hadElsewhere = (id: string, key: string) => profsBefore.some((b) => b.prof.includes(id) && !(b.key === key || b.key?.startsWith(`${key}/`)))
+  const PROF_PREFIX: Record<string, string> = { skills: 'skill.', tools: 'tool.', languages: 'language.' }
   const walkChoices = (list: Choice[] | undefined, prefix: string, source: string, featureName: string, depth: number, origin = featureName) => {
     if (!list || depth > 8) return
-    for (const written of list) {
-      const key = `${prefix}/${written.id}`
+    for (const asWritten of list) {
+      const key = `${prefix}/${asWritten.id}`
+      const pre = asWritten.ifHave === 'another' && asWritten.filter?.length ? PROF_PREFIX[asWritten.from ?? ''] : undefined
+      const had = pre ? asWritten.filter!.filter((id) => hadElsewhere(pre + id, key)) : []
+      // one of them had already: choose as many, from any not had elsewhere, the others given unless chosen otherwise
+      const written: Choice = had.length ? { ...asWritten, filter: undefined, choose: asWritten.filter!.length } : pre ? { ...asWritten, choose: asWritten.filter!.length } : asWritten
+      const given = had.length ? asWritten.filter!.filter((id) => !had.includes(id)) : []
       // picks unlocked by level: as many as the levels reached
       const choice0 = written.levels?.length ? { ...written, choose: written.levels.filter((l) => l <= ((written.levelsBy ?? (/^(class|subclass):/.test(key) ? 'class' : 'character')) === 'class' ? atOf(key)?.level ?? char.level : char.level)).length } : written
       const who = choice0.as ? [choice0.as].flat() : whoAt(key)
@@ -445,13 +454,14 @@ export function compute(char0: Character, reg: Registry): Computed {
       const all = optionsFor(choice0, reg).filter((o) => requiresOk(o.requires, atOf(key))
         && !(o.feat && !reg.feats[o.feat]?.repeatable && takenElsewhere(o.feat, key))
         && !(o.option && (!mayTake(reg.options[o.option], who) || (!reg.options[o.option]?.repeatable && takenElsewhere(`option:${o.option}`, key))))
-        && !(otherCopies.includes(o.id!) && !char.choices[key]?.includes(o.id!)))
+        && !(otherCopies.includes(o.id!) && !char.choices[key]?.includes(o.id!))
+        && !(pre && hadElsewhere(pre + o.id, key)))
       // `choose: 0`: as many as they like, none of them given
       const choice = written.choose === 0 && !written.levels?.length ? { ...choice0, choose: Math.max(1, all.length), unlimited: true } : choice0
       let options = all
       // what's switched off isn't offered, unless it's chosen already or there was never a choice
       if (all.length > (choice.choose ?? 1)) options = all.filter((o) => !(o.switchedOff || (o.feat && reg.feats[o.feat]?.switchedOff)) || char.choices[key]?.includes(o.id!))
-      let selected = (char.choices[key] ?? []).slice(0, written.levels?.length ? choice.choose : undefined)
+      let selected = (char.choices[key] ?? given).slice(0, written.levels?.length ? choice.choose : undefined)
       // nothing to decide when there are no more options than picks: grant them all
       if (options.length > 0 && options.length <= (choice.choose ?? 1) && !choice.allowDuplicates && !('unlimited' in choice)) {
         selected = options.map((o) => o.id!)
@@ -516,8 +526,18 @@ export function compute(char0: Character, reg: Registry): Computed {
   }
   walkAll()
   featsTaken = new Map(collected)
+  profsBefore = effects.map((e) => ({ key: e.key, prof: [...(e.effect.proficiency ?? []), ...(e.effect.proficiencyOrExpertise ?? [])] }))
   features.length = 0; choices.length = 0; effects.length = 0; errors.length = 0; whoOf.clear()
   walkAll()
+  // "proficiency, or Expertise if you have it": Expertise in what another effect makes them proficient in
+  effects.forEach((se, i) => {
+    const list = se.effect.proficiencyOrExpertise
+    if (!list?.length) return
+    const other = (id: string) => effects.some((o) => o !== se && o.effect.proficiency?.includes(id) && !(se.key && o.key && (o.key === se.key || o.key.startsWith(`${se.key}/`))))
+    const rest = { ...se.effect }; delete rest.proficiencyOrExpertise
+    const exp = list.filter(other), prof = list.filter((id) => !other(id))
+    effects[i] = { ...se, effect: { ...rest, ...(prof.length ? { proficiency: [...(rest.proficiency ?? []), ...prof] } : {}), ...(exp.length ? { expertise: [...(rest.expertise ?? []), ...exp] } : {}) } }
+  })
 
   if (shape && !shape.rule.pool) {
     // only the rules' own are left, and proficiencies if the spell lets them be kept

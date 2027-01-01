@@ -14,8 +14,9 @@ export function Section({ title, sub, children }: { title: string; sub?: ReactNo
   return <section className="brew-sec"><header><h3>{title}</h3>{sub && <small className="muted">{sub}</small>}</header>{children}</section>
 }
 
-export function Field({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
-  return <label className={`brew-field ${wide ? 'wide' : ''}`}><span>{label}</span>{children}</label>
+export function Field({ label, children, wide, group }: { label: string; children: ReactNode; wide?: boolean; /** holds several controls: not a label, whose clicks go to its first one */ group?: boolean }) {
+  return group ? <div className={`brew-field ${wide ? 'wide' : ''}`} role="group" aria-label={label}><span>{label}</span>{children}</div>
+    : <label className={`brew-field ${wide ? 'wide' : ''}`}><span>{label}</span>{children}</label>
 }
 
 /** One of a few, as buttons. */

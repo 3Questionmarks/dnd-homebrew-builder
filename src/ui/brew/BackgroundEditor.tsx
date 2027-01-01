@@ -11,6 +11,8 @@ import { replacesCore } from '../homebrewKinds'
 import { RichCtx, RichDoc } from '../RichText'
 import { Actions } from './Actions'
 import { ItemSearch } from './ItemSearch'
+import { PickField } from './PickField'
+import { FeatGrantCard } from './FeatGrant'
 import { AbilityWays } from './AbilityWays'
 import { waysText } from '../../engine/brew/abilities'
 import { ModTable, Options } from './Mods'
@@ -42,7 +44,7 @@ export function BackgroundEditor({ reg, start, others, fileName, onSave, onCance
   const core = !!f.name.trim() && replacesCore({ kind: 'background', key: self })
   const abilities = reg.rules.abilities, skills = [...reg.rules.skills].sort((a, b) => a.name.localeCompare(b.name))
   const tools = Object.values(reg.items).filter((i) => i.type === 'tool').flatMap((i) => i.variants?.length ? i.variants.map((v) => ({ id: v.id, name: v.name ?? v.label })) : [{ id: i.id, name: i.name }]).sort((a, b) => a.name.localeCompare(b.name))
-  const feats = Object.values(reg.feats).sort((a, b) => (a.category === 'origin' ? 0 : 1) - (b.category === 'origin' ? 0 : 1) || a.name.localeCompare(b.name))
+  const feats = useMemo(() => Object.values(reg.feats).sort((a, b) => a.name.localeCompare(b.name)), [reg])
   const toolWay = !f.tool ? '' : 'one' in f.tool ? 'one' : 'choice'
   const [tagDraft, setTagDraft] = useState('')
   const allTags = [...new Set([...Object.values(reg.backgrounds).flatMap((b) => b.tags ?? []), ...f.tags])]
@@ -56,7 +58,7 @@ export function BackgroundEditor({ reg, start, others, fileName, onSave, onCance
           <Segments label="Type" value={f.swap} options={[['', 'New'], ['replaces', 'Replacement'], ['alongside', 'Choice']]} onChange={(swap) => up({ swap: swap as BgForm['swap'] })} />
           {f.swap && <select aria-label="Which background" value={f.of} onChange={(e) => up({ of: e.target.value })}><option value="">Which background?</option>
             {Object.values(reg.backgrounds).filter((x) => x.id !== id).sort((a, b) => a.name.localeCompare(b.name)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</div></Field>
-        <Field label="Tags" wide><Chips label="Tags" value={f.tags} options={allTags.map((t) => [t, t.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())])} onChange={(tags) => up({ tags })} />
+        <Field label="Tags" wide group><Chips label="Tags" value={f.tags} options={allTags.map((t) => [t, t.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())])} onChange={(tags) => up({ tags })} />
           <input aria-label="Add your own tag" placeholder="+ Your own tag (Enter)" value={tagDraft} onChange={(e) => setTagDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && slug(tagDraft)) { e.preventDefault(); up({ tags: [...new Set([...f.tags, slug(tagDraft)])] }); setTagDraft('') } }} /></Field>
         <TextBox label="Description" value={f.description} rows={5} onChange={(description) => up({ description })} />
       </Section>
@@ -73,7 +75,9 @@ export function BackgroundEditor({ reg, start, others, fileName, onSave, onCance
       </Section>
 
       <Section title="Proficiencies">
-        <Field label="Skills" wide><Chips label="Skills" value={f.skills} options={skills.map((s): [string, string] => [s.id, s.name])} onChange={(v) => up({ skills: skills.map((s) => s.id).filter((s) => v.includes(s)) })} /></Field>
+        <Field label="Skills" wide group><PickField label="Skills" value={f.skills} pick={f.skillPick} options={skills.map((s): [string, string] => [s.id, s.name])} onChange={(skills, skillPick) => up({ skills, skillPick })} /></Field>
+        <Field label="Expertise" wide group><PickField label="Expertise" value={f.expertise} pick={f.expertPick} options={skills.map((s): [string, string] => [s.id, s.name])} onChange={(expertise, expertPick) => up({ expertise, expertPick })} /></Field>
+        <Field label="Languages" wide group><PickField label="Languages" value={f.languages} pick={f.languagePick} options={(reg.rules.languages ?? []).map((l): [string, string] => [l.id ?? slug(l.name), l.name])} onChange={(languages, languagePick) => up({ languages, languagePick })} /></Field>
         <Field label="Tool" wide><div className="brew-row">
           <Segments label="Tool" value={toolWay} options={[['', 'None'], ['one', 'One tool'], ['choice', 'A choice']]}
             onChange={(v) => up({ tool: v === 'one' ? { one: tools[0]?.id ?? '' } : v === 'choice' ? { kind: 'artisan' } : undefined })} />
@@ -83,13 +87,9 @@ export function BackgroundEditor({ reg, start, others, fileName, onSave, onCance
         {f.tool && 'kind' in f.tool && <small className="muted">Choose one kind of {toolKindName(f.tool.kind, f.tool.name)}.</small>}
       </Section>
 
-      <Section title="Feat">
-        <Segments label="Feat" value={f.featWay} options={[['', 'None'], ['one', 'One feat'], ['choice', 'A choice of feats'], ['any', 'Any Origin feat']]} onChange={(v) => up({ featWay: v as BgForm['featWay'] })} />
-        {(f.featWay === 'one' || f.featWay === 'choice') && <div className="brew-row">
-          {f.featWay === 'choice' && <Chips label="Feats to choose from" value={f.feats} options={f.feats.map((x): [string, string] => [x, reg.feats[x]?.name ?? x])} onChange={(feats) => up({ feats })} />}
-          <select aria-label={f.featWay === 'one' ? 'Which feat' : 'Add a feat to choose from'} value={f.featWay === 'one' ? f.feats[0] ?? '' : ''} onChange={(e) => e.target.value && up({ feats: f.featWay === 'one' ? [e.target.value] : [...f.feats, e.target.value] })}>
-            <option value="">{f.featWay === 'one' ? 'Which feat?' : 'Add…'}</option>
-            {['origin', ''].map((c) => <optgroup key={c} label={c ? 'Origin feats' : 'Other feats'}>{feats.filter((x) => (x.category === 'origin') === !!c && !(f.featWay === 'choice' && f.feats.includes(x.id))).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</optgroup>)}</select></div>}
+      <Section title="Feats">
+        {f.featGrants.map((g, i) => <FeatGrantCard key={i} g={g} feats={feats} reg={reg} onChange={(g) => up({ featGrants: f.featGrants.map((x, j) => (j === i ? g : x)) })} onRemove={() => up({ featGrants: f.featGrants.filter((_, j) => j !== i) })} />)}
+        <button type="button" onClick={() => up({ featGrants: [...f.featGrants, { way: 'one', feats: [], categories: ['origin'], count: 1 }] })}>+ A feat</button>
       </Section>
 
       <Section title="Starting Equipment" sub={f.equipment.length > 1 ? `Choose ${f.equipment.map((_, i) => String.fromCharCode(65 + i)).join(' or ')}` : undefined}>

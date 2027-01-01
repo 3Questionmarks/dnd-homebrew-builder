@@ -21,10 +21,10 @@ describe('the background form', () => {
   })
   it('reads the parts', () => {
     const f = bgForm(book.find((d) => d.name === 'Soldier')!)
-    expect([f.abilities, f.skills, f.tool, f.featWay, f.feats, f.equipment]).toEqual([['str', 'dex', 'con'], ['athletics', 'intimidation'], { kind: 'gaming', name: 'Gaming Set' }, 'one', ['savage_attacker'], [{ items: ['Spear', 'Shortbow', '20 Arrows', 'Gaming Set', "Healer's Kit", 'Quiver', "Traveler's Clothes"], gold: 14 }, { items: [], gold: 50 }]])
+    expect([f.abilities, f.skills, f.tool, f.featGrants, f.equipment]).toEqual([['str', 'dex', 'con'], ['athletics', 'intimidation'], { kind: 'gaming', name: 'Gaming Set' }, [{ way: 'one', feats: ['savage_attacker'], categories: [], count: 1 }], [{ items: ['Spear', 'Shortbow', '20 Arrows', 'Gaming Set', "Healer's Kit", 'Quiver', "Traveler's Clothes"], gold: 14 }, { items: [], gold: 50 }]])
   })
   it('makes a new one the app reads and a character can take', () => {
-    const f = { ...emptyBackground(), name: 'Smuggler', abilities: ['dex', 'int', 'cha'], skills: ['deception', 'sleight_of_hand'], tool: { one: 'thieves_tools' }, featWay: 'one' as const, feats: ['alert'], equipment: [{ items: ['Dagger', '2 Pouch'], gold: 10 }, { items: [], gold: 50 }] }
+    const f = { ...emptyBackground(), name: 'Smuggler', abilities: ['dex', 'int', 'cha'], skills: ['deception', 'sleight_of_hand'], tool: { one: 'thieves_tools' }, featGrants: [{ way: 'one' as const, feats: ['alert'], categories: [], count: 1 }], equipment: [{ items: ['Dagger', '2 Pouch'], gold: 10 }, { items: [], gold: 50 }] }
     const text = bgFile(bgOf(f, reg)), r = buildRegistry([{ name: 'b.yaml', text }])
     expect(r.errors).toEqual([])
     const bg = r.backgrounds.smuggler
@@ -35,11 +35,11 @@ describe('the background form', () => {
     const c = { ...newCharacter(r.rules.abilities.map((a) => a.id)), backgroundId: 'smuggler' }
     const comp = compute(c, r)
     expect(['skill.deception', 'skill.sleight_of_hand', 'tool.thieves_tools'].every((k) => comp.proficiencies.has(k))).toBe(true)
-    expect(bgForm(parse(text))).toMatchObject({ abilities: ['dex', 'int', 'cha'], tool: { one: 'thieves_tools' }, featWay: 'one', feats: ['alert'] })
+    expect(bgForm(parse(text))).toMatchObject({ abilities: ['dex', 'int', 'cha'], tool: { one: 'thieves_tools' }, featGrants: [{ way: 'one', feats: ['alert'], categories: [], count: 1 }] })
   })
   it('takes its own ability increases, a choice of feats, more modifiers, tags and more equipment options', () => {
     const f = { ...emptyBackground(), name: 'Ash Born', abilityMode: 'own' as const, abilityText: '+1 Constitution',
-      abilityWays: [[{ kind: 'fixed', ability: 'con', amount: 1 }]], featWay: 'choice' as const, feats: ['alert', 'savage_attacker'],
+      abilityWays: [[{ kind: 'fixed', ability: 'con', amount: 1 }]], featGrants: [{ way: 'choice' as const, feats: ['alert', 'savage_attacker'], categories: [], count: 1 }],
       gives: { mods: [{ type: 'resist', sub: 'fire', value: '' }], groups: [] }, tags: ['fire'],
       equipment: [{ items: ['Dagger'], gold: 5 }, { items: ['Mace'], gold: 2 }, { items: [], gold: 30 }] } as never as ReturnType<typeof emptyBackground>
     const doc = bgOf(f, reg), r = buildRegistry([{ name: 'b.yaml', text: bgFile(doc) }])
@@ -50,7 +50,7 @@ describe('the background form', () => {
     expect(bg.startingEquipment?.map((o) => o.label)).toEqual(['A', 'B', 'C'])
     const comp = compute({ ...newCharacter(r.rules.abilities.map((a) => a.id)), backgroundId: 'ash_born' }, r)
     expect(comp.stat('score.con')).toBe(11)
-    expect(bgForm(parse(bgFile(doc)))).toMatchObject({ abilityMode: 'own', abilityText: '+1 Constitution', featWay: 'choice', feats: ['alert', 'savage_attacker'], tags: ['fire'] })
+    expect(bgForm(parse(bgFile(doc)))).toMatchObject({ abilityMode: 'own', abilityText: '+1 Constitution', featGrants: [{ way: 'choice', feats: ['alert', 'savage_attacker'], categories: [], count: 1 }], tags: ['fire'] })
     expect(bgForm(parse(bgFile(doc))).gives.mods.length).toBe(1)
   })
   it('makes its own ability score changes: set, chosen, every other, and ways to choose between', () => {
@@ -84,5 +84,34 @@ describe('every other score, described', () => {
       abilityWays: [[{ kind: 'fixed', ability: 'str', amount: 2 }, { kind: 'pick', count: 1, amount: -1, from: [] }, { kind: 'rest', amount: 1 }]] as Way[] }
     const r = buildRegistry([{ name: 'b.yaml', text: bgFile(bgOf(f, reg)) }])
     expect(describeFeature(r.backgrounds.odd_two.features.find((x) => x.name === 'Ability Scores')!, r)).toEqual(['+2 Strength score', '+1 to every other score'])
+  })
+})
+
+describe('proficiencies to choose', () => {
+  it('gives skills, expertise and languages, and choices of each', () => {
+    const langs = (reg.rules.languages ?? []).map((l) => l.id ?? l.name.toLowerCase())
+    const f = { ...emptyBackground(), name: 'Scholar Two', skills: ['history'], skillPick: { count: 2, from: ['arcana', 'nature', 'religion'] },
+      expertise: ['history'], expertPick: { count: 1, from: [] }, languages: [langs[1]], languagePick: { count: 2, from: [] } }
+    const doc = bgOf(f, reg), r = buildRegistry([{ name: 'b.yaml', text: bgFile(doc) }])
+    expect(r.errors).toEqual([])
+    const fts = r.backgrounds.scholar_two.features
+    expect(fts.find((x) => x.name === 'Skill Proficiencies')?.description).toBe('History, and two of Arcana, Nature or Religion. Expertise in History, and one skill of your choice.')
+    expect(fts.find((x) => x.name === 'Languages')?.description).toMatch(/, and two languages of your choice\.$/)
+    const c = compute({ ...newCharacter(r.rules.abilities.map((a) => a.id)), backgroundId: 'scholar_two' }, r)
+    expect(c.choices.filter((x) => x.key.startsWith('bg:')).map((x) => [x.choice.from, x.choice.choose ?? 1, x.options.length])).toEqual([['skills', 2, 3], ['skills', 1, r.rules.skills.length], ['languages', 2, expect.any(Number)]])
+    expect(bgForm(parse(bgFile(doc)))).toMatchObject({ skills: ['history'], skillPick: f.skillPick, expertise: ['history'], expertPick: f.expertPick, languages: [langs[1]], languagePick: f.languagePick })
+    expect(bgForm(parse(bgFile(doc))).actions).toEqual([])
+  })
+})
+
+describe('feats it gives', () => {
+  it('gives several: a set feat, and any Origin or Racial feat', () => {
+    const f = { ...emptyBackground(), name: 'Many Feats', featGrants: [{ way: 'one' as const, feats: ['alert'], categories: [], count: 1 }, { way: 'any' as const, feats: [], categories: ['origin', 'racial'], count: 2 }] }
+    const doc = bgOf(f, reg), r = buildRegistry([{ name: 'b.yaml', text: bgFile(doc) }])
+    expect(r.errors).toEqual([])
+    const ft = r.backgrounds.many_feats.features[0]
+    expect([ft.name, ft.description, ft.requires]).toEqual(['Feats', 'Alert. Choose two Origin or Racial feats.', undefined])
+    expect(ft.choices?.map((c) => [c.id, c.choose, c.category])).toEqual([['feat', undefined, undefined], ['feat2', 2, ['origin', 'racial']]])
+    expect(bgForm(parse(bgFile(doc))).featGrants).toEqual(f.featGrants)
   })
 })

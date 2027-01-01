@@ -59,6 +59,8 @@ export interface Effect {
   spellBonus?: { to: 'damage' | 'attack' | 'dc' | 'range' | 'time'; /** what it does with `add`: adds it (the default), multiplies by it, sets the base to it, or sets it */ how?: 'multiply' | 'setBase' | 'set'; add?: Formula; set?: string; type?: string; levels?: number[]; ability?: string; class?: string; spell?: string }
   /** Half proficiency bonus (rounded down) on these, unless proficient; `*checks` is every ability check without it */
   halfProficiency?: string[]
+  /** Proficiency in these; Expertise instead in any the character is already proficient in from elsewhere */
+  proficiencyOrExpertise?: string[]
   /** Half proficiency bonus on every ability check that doesn't already add it: skills, tools, plain checks and Initiative (Jack of All Trades) */
   halfOnChecks?: boolean
   /** Alternative unarmored AC formula; the best one is used (e.g. barbarian "10 + dex + con"). */
@@ -256,6 +258,8 @@ export interface Choice {
   list?: string
   /** ...not these options, by id; only options with one of these tags; */
   exclude?: string[]
+  /** For from: skills, tools or languages, with `filter`: those are given, but one the character already has from elsewhere is swapped for one they choose */
+  ifHave?: 'another'
   tags?: string[]
   /** ...and who it picks as, for options that say who can take them ("class:fighter"): by default, what gives the choice */
   as?: string | string[]

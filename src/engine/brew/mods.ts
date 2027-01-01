@@ -9,7 +9,7 @@ import type { Requires } from '../prereq'
 export type ModType =
   | 'bonus' | 'set' | 'setBase' | 'atLeast' | 'atMost' | 'scale' | 'multiply' | 'tempHp'
   | 'advantage' | 'disadvantage' | 'autoFail' | 'rollBonus'
-  | 'proficiency' | 'expertise' | 'halfProficiency'
+  | 'proficiency' | 'expertise' | 'halfProficiency' | 'proficiencyOrExpertise' | 'proficiencyOrAnother'
   | 'resist' | 'immune' | 'vulnerable' | 'conditionImmune'
   | 'saveAdv' | 'saveDis' | 'unarmoredAC' | 'uses' | 'note'
   | 'override' | 'd20Is' | 'd20Min' | 'reroll' | 'noActions' | 'keepsSpeed' | 'keeps' | 'flag' | 'value'
@@ -104,7 +104,7 @@ export interface Gives { mods: Mod[]; groups: OptionGroup[] }
 const LEVELLED = /^(slots|damage\.spell)\.(\d)$/
 export const ofLevels = (sub: string) => sub.endsWith('.L')
 const MAPS = { bonus: 'add', set: 'set', setBase: 'setBase', atLeast: 'atLeast', atMost: 'atMost', scale: 'scale', rollBonus: 'rollBonus', override: 'override', d20Is: 'd20Is', d20Min: 'd20Min', reroll: 'reroll' } as const
-const LISTS = { advantage: 'advantage', disadvantage: 'disadvantage', autoFail: 'autoFail', proficiency: 'proficiency', expertise: 'expertise', halfProficiency: 'halfProficiency', noActions: 'noActions', keepsSpeed: 'keepsSpeed', keeps: 'keeps' } as const
+const LISTS = { advantage: 'advantage', disadvantage: 'disadvantage', autoFail: 'autoFail', proficiency: 'proficiency', expertise: 'expertise', halfProficiency: 'halfProficiency', proficiencyOrExpertise: 'proficiencyOrExpertise', noActions: 'noActions', keepsSpeed: 'keepsSpeed', keeps: 'keeps' } as const
 /** effects that are on or off: `flag` rows, the key as `sub` */
 export const FLAGS = ['deathSaveAgain', 'doubleHitDice', 'maxHitDice', 'wards', 'noSpells', 'somaticHandsFull', 'halfOnChecks'] as const
 /** effects that are one number: `value` rows */
@@ -290,6 +290,9 @@ export function givesOf(effects: Effect[], choices: Choice[]): Gives {
   choices.forEach((c, i) => {
     const g = optionGroup(c, i)
     if (g) { groups.push(g); return }
+    if (c.ifHave === 'another' && ['skills', 'tools', 'languages'].includes(c.from ?? '') && c.filter?.length && Object.keys(c).every((k) => ['id', 'name', 'from', 'filter', 'ifHave', 'choose'].includes(k))) {
+      const g = newGroup(); c.filter.forEach((id) => mods.push({ type: 'proficiencyOrAnother', sub: `${c.from!.slice(0, -1)}.${id}`, value: '', g })); return
+    }
     mods.push(choiceMod(c) ?? { type: 'raw', as: 'choice', sub: '', value: yamlOf(c), g: newGroup() })
   })
   return { mods, groups }
@@ -312,7 +315,14 @@ export function partsOf(g: Gives, used = new Set<string>()): { effects: Effect[]
     else if (sub === undefined ? key in cur! && !Array.isArray(cur![key]) : (cur![key] as Record<string, unknown> | undefined)?.[sub] !== undefined) start(m)
     return cur!
   }
+  // "proficiency, or another if they have it": a choice of just those, that asks for others in place of any had
+  const another = g.mods.filter((m) => m.type === 'proficiencyOrAnother' && m.sub)
+  for (const kind of ['skill', 'tool', 'language']) {
+    const ids = another.filter((m) => m.sub.startsWith(`${kind}.`)).map((m) => m.sub.slice(kind.length + 1))
+    if (ids.length) choices.push({ id: choiceId(`${kind}s`, used), name: kind === 'skill' ? 'Skills' : kind === 'tool' ? 'Tools' : 'Languages', from: `${kind}s`, filter: ids, ifHave: 'another' } as Choice)
+  }
   for (const m of g.mods) {
+    if (m.type === 'proficiencyOrAnother') continue
     const legacy = !!m.old && ((m.old === 'dawnTemp' && m.type === 'tempHp' && m.sub === 'dawn') || (m.old === 'deathSaveMin' && m.type === 'd20Min' && m.sub === 'deathSave'))
     const map = legacy ? undefined : MAPS[m.type as keyof typeof MAPS], list = LISTS[m.type as keyof typeof LISTS], ch = CHOOSE[m.type]
     if (ch) {
