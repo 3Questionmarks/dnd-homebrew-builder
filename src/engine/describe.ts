@@ -91,6 +91,13 @@ export function describeEffect(e: Effect, reg: Registry, ev?: Ev): string[] {
 }
 
 export function describeFeature(f: Feature, reg: Registry, ev?: Ev): string[] {
+  // "every other score": its effects add to every score and its choices take that back, so it reads as the rest
+  const shown = (f.choices ?? []).find((c) => c.from === 'abilities' && c.shownAmount !== undefined)
+  const rest = shown ? shown.shownAmount! - (shown.amount ?? 1) : 0
+  if (rest) return (f.effects ?? []).flatMap((e) => {
+    const add = Object.entries(e.add ?? {}).filter(([k, v]) => !(k.startsWith('score.') && v === rest))
+    return [...describeEffect({ ...e, add: Object.fromEntries(add) }, reg, ev), ...(e.add && add.length < Object.keys(e.add).length ? [`${fmt(rest, ev)} to every other score`] : [])]
+  })
   return (f.effects ?? []).flatMap((e) => describeEffect(e, reg, ev))
 }
 
