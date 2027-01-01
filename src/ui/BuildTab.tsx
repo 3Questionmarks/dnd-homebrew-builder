@@ -7,7 +7,7 @@ import type React from 'react'
 import { durLeft, durOf, type Dur, type DurUnit } from '../engine/timed'
 import type { ReactNode } from 'react'
 import { Fragment, useContext, useState } from 'react'
-import { compute, featureKey, slug, type Contribution, type ResolvedChoice } from '../engine/compute'
+import { sizeFeature, sizeOf, sizesOf, compute, featureKey, slug, type Contribution, type ResolvedChoice } from '../engine/compute'
 import { describeEffect, describeFeature, languageName } from '../engine/describe'
 import type { Character, ChoiceOption, FeatDef, Feature, SpeciesDef } from '../engine/types'
 import { signed } from '../engine/dice'
@@ -208,7 +208,7 @@ function SpeciesPage(props: TabProps) {
           <div className="details-grid">
             <dl className="details-list">
               <div><dt>Creature type</dt><dd>{cur.creatureType ?? 'Humanoid'}</dd></div>
-              {cur.size && <div><dt>Size</dt><dd>{cur.size}{cur.sizeNote && <span className="muted"> · {comp.units.sizeText(cur.sizeNote)}</span>}</dd></div>}
+              {cur.size && <div><dt>Size</dt><dd>{sizesOf(cur).length > 1 && char.speciesId === cur.id ? sizeOf(char, reg) : cur.size}{cur.sizeNote && <span className="muted"> · {comp.units.sizeText(cur.sizeNote)}</span>}</dd></div>}
               <div><dt>Speed</dt><dd>{comp.units.distance(cur.speed ?? 30)}</dd></div>
               {details.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{/^height$/i.test(k) ? comp.units.sizeText(v) : <RichText text={v} />}</dd></div>)}
             </dl>
@@ -223,7 +223,7 @@ function SpeciesPage(props: TabProps) {
 
       <section className="card">
         <h2>Traits</h2>
-        {cur.features.filter((f) => !f.hidden && comp.requiresOk(f.requires)).map((f) => (
+        {[...[sizeFeature(cur)].filter((f) => !!f), ...cur.features].filter((f) => !f.hidden && comp.requiresOk(f.requires)).map((f) => (
           <FeatureCard key={f.name} {...props} feature={f} fkey={featureKey(`species:${cur.id}`, f)} book={cur.book} source={cur.name} link={featureLink(cur.link, f, false)} />
         ))}
       </section>

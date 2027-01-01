@@ -14,7 +14,7 @@ import { blockedEffects } from './changeLog'
 import { RichDoc, SourceSuffix, conditionTip, effectTip, glossLink } from './RichText'
 import { AbilityCalc, DurPick, ModRows } from './BuildTab'
 import { knownProfs, toolInfo } from './tools'
-import { applyAdjust, othersSum, endCondition, DAMAGE_TYPES, DEFENSE_KINDS, SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES, slug } from '../engine/compute'
+import { sizeOf, applyAdjust, othersSum, endCondition, DAMAGE_TYPES, DEFENSE_KINDS, SENSE_KINDS, SENSE_NAMES, SPEED_KINDS, SPEED_NAMES, slug } from '../engine/compute'
 import type { Character, ProfLevel, Registry } from '../engine/types'
 import type { Computed } from '../engine/compute'
 import { settingsOf } from '../engine/settings'
@@ -47,7 +47,7 @@ export function carryCalc(char: Character, comp: Computed, reg: Registry) {
   const o = settingsOf(char, reg).options
   const enc = String(o.encumbrance ?? 'standard')
   const str = comp.vars('score.str') ?? 10, mult = comp.vars('carryMult') ?? 1, bPct = Number(o.carryBonusPct) || 0, bLb = Number(o.carryBonusLb) || 0
-  const sizeName = String(reg.species[char.speciesId ?? '']?.size ?? 'Medium')
+  const sizeName = sizeOf(char, reg)
   const ruleName = reg.rules.options?.find((x) => x.id === 'encumbrance')?.values?.find((v) => v.id === enc)?.name ?? enc
   // the rule's multipliers are pounds per point of Strength, so they change with the unit too (× 15 lb = × 7.5 kg)
   const n = comp.units.weightNum
