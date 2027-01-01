@@ -2,7 +2,7 @@ import { DamagePick } from './DamagePick'
 import { withDamage } from './damageChoice'
 import { AttackReactions } from './AttackReactions'
 import { GiveConditions } from './GiveConditions'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { compute, type Computed, type ComputedAttack } from '../engine/compute'
 import { itemSpellId } from '../engine/itemSpells'
 import { addDamage, critRuleOf, diceOf, mergeSplit, rerollDie, roll, rollHit, signed, type RollResult } from '../engine/dice'
@@ -73,7 +73,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   // Advantage / Disadvantage for this attack ('auto' = the top-right toggle, or Shift / Ctrl held while clicking Roll), and a forced crit
   const [mode, setMode] = useState<'auto' | RollMode>('auto')
   const [forceCrit, setForceCrit] = useState(false)
-  const forcedRef = useRef(false)
+  const forcedRef = useRef(false), resRef = useRef<HTMLElement>(null)
   // one-off changes for this attack: +bonus or a set total to hit; extra damage, or damage replaced
   const [hitAdd, setHitAdd] = useState(''), [hitSet, setHitSet] = useState(''), [dmgAdd, setDmgAdd] = useState(''), [dmgSet, setDmgSet] = useState('')
   const [note, setNote] = useState('')
@@ -89,6 +89,8 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   const [dmgPick, setDmgPick] = useState(0), a = withDamage(a0, dmgPick)
   const none = noAmmo(char, reg, a ?? {}) || (counted && !a?.makesAmmo && shots.length && !picked ? 'no ammunition picked' : '')
   const [res, setRes] = useState<{ a: ComputedAttack; shot?: Shot; faded?: boolean; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string; split?: RollResult['split'] }[]; /** the damage, while it hasn't been rolled */ later?: { expr: string; extras: Rider[] }; /** groups of extras one has been picked from */ groups?: string[]; hitHist?: RollResult[]; dmgHist?: RollResult[] } | null>(null)
+  // a new roll: brought into sight, as the menu above it can be long
+  useEffect(() => { resRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }) }, [res?.hit])
   const st = settingsOf(char, reg)
   const crit = critRuleOf(st.options)
   const baseCrit = comp.stat('critRange') || 20
@@ -183,6 +185,17 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
     setRes({ a, shot, faded, hit, dmg: dmg ?? { ...hit, total: 0, detail: 'A natural 1 always misses', split: undefined, label }, crit: isCrit, added: [...extras.map((r) => ({ name: r.name, total: 0, to: 'pre' })), ...cast], later: only && !missed ? { expr, extras } : undefined })
     setChosen(new Set()); setForceCrit(false)
   }
+  // a number, or more damage, added once the roll's seen
+  const [lateHit, setLateHit] = useState(''), [lateDmg, setLateDmg] = useState('')
+  const addLate = (to: 'attack' | 'damage') => {
+    if (!res) return
+    const name = `Added${res.added.some((x) => x.name.startsWith('Added')) ? ` ${res.added.length + 1}` : ''}`
+    if (to === 'attack') { const n = parseInt(lateHit, 10); if (!n) return; setRes({ ...res, added: [...res.added, { name, total: n, to }] }); setLateHit(''); return }
+    if (!lateDmg.trim()) return
+    const out = damageRoll(addDamage([lateDmg.trim()], mainType(res.a)), `${res.a.name}: added`, res.crit)
+    roller.push(out)
+    setRes({ ...res, added: [...res.added, { name, total: out.total, to, split: out.split }] }); setLateDmg('')
+  }
   const rollLater = () => {
     if (!res?.later) return
     const { expr, extras } = res.later, dmg = damageRoll(expr, res.dmg.label, res.crit)
@@ -225,6 +238,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   }
 
   const menu = <>
+      <div className="atk-cols"><div className="atk-col">
         {!only && <div className="atk-weapons">
           {attacks.map((w) => (w === plain0 ? bare : w)).map((w) => (
             <button key={w.name} className={`atk-w ${w.name === a.name ? 'on' : ''}`} aria-pressed={w.name === a.name}
@@ -271,6 +285,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
             </div>
           </div>
         )}
+      </div><div className="atk-col">
         {!strike && <div className="atk-opt">
           <span className="atk-opt-name">Uses</span>
           <div className="seg">
@@ -291,18 +306,16 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
             })}
           </div>
         </div>
-        <label className="atk-opt atk-crit">
+        <div className="atk-opt atk-crit">
           <span className="atk-opt-name">Critical hit</span>
-          <button className={`switch ${forceCrit ? 'on' : ''}`} aria-pressed={forceCrit} onClick={() => setForceCrit(!forceCrit)}><span /></button>
-        </label>
-        <div className="atk-opt">
+          <span className="atk-crit-row"><button className={`switch ${forceCrit ? 'on' : ''}`} aria-label="Critical hit" aria-pressed={forceCrit} onClick={() => setForceCrit(!forceCrit)}><span /></button>
           <span className="atk-opt-name">Crits on</span>
           <span className="atk-crange">
             <input type="number" min={2} max={20} value={char.attackOverrides?.[a.name]?.critRange ?? ''} placeholder={String(baseCrit)}
               className={char.attackOverrides?.[a.name]?.critRange ? 'ovr-num' : ''}
               onChange={(e) => update((c) => { const all = { ...(c.attackOverrides ?? {}) }; const o = { ...(all[a.name] ?? {}) }; if (e.target.value === '') delete o.critRange; else o.critRange = Math.max(2, Math.min(20, +e.target.value)); all[a.name] = o; return { ...c, attackOverrides: all } })} />
             <span>{critOf(a) >= 20 ? '20 only' : `– 20`}</span>
-          </span>
+          </span></span>
         </div>
         <details className="atk-mods" open={!!(hitAdd || hitSet || dmgAdd || dmgSet)}>
           <summary>Change this roll</summary>
@@ -349,8 +362,10 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
         {note && <small className={`atk-note ${note.startsWith('no ') || note.startsWith("can't") ? 'warn' : ''}`}>{note.startsWith('no ') || note.startsWith("can't")
           ? <>{note.startsWith("can't cast") ? note[0].toUpperCase() + note.slice(1) : `Can't attack: ${note}`}. <button className="linkish" onClick={() => go(true)}>Roll anyway</button></> : note.startsWith('rolled') ? `Rolled without spending anything (${note.replace(/^rolled without an action \((.*)\)$/, '$1')}).` : `This was ${note}.`}</small>}
 
+      </div></div>
+
         {res && (
-          <section className="atk-result">
+          <section className="atk-result" ref={resRef}>
             <div className={`atk-num rtip ${res.crit ? 'crit' : miss ? 'miss' : ''}`}>
               <span className="s2-label">To hit</span>
               <b className={res.hit.natural === 20 ? 'die-max' : res.hit.natural === 1 ? 'die-min' : ''}>{hitTotal}</b>
@@ -370,7 +385,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
                 {res.added.filter((x) => x.to === 'damage').map((x) => <span key={x.name} className="tip-body">{x.name}: {x.total}</span>)}
               </span>}
             </div>
-            {res.added.filter((x) => x.to === 'attack').map((x) => <small key={x.name} className="muted">+{x.total} to hit from {x.name}</small>)}
+            {res.added.filter((x) => x.to === 'attack').map((x) => <small key={x.name} className="muted">{x.total < 0 ? '−' : '+'}{Math.abs(x.total)} to hit {x.name.startsWith('Added') ? 'added' : `from ${x.name}`}</small>)}
             {((!noDmg && offered.length > 0) || (res.shot && res.shot.it.fades === 'hit')) && <div className="atk-after">
               {!noDmg && offered.map(({ h, shot }) => isPress(h)
                 ? <button key={h.key} disabled={!!h.stop || res.added.some((x) => x.name === h.name)} title={h.stop || h.note} onClick={() => addHit(h, shot)}>{h.on20 ? `${on20(h)}: ` : 'Hit? '}{h.name}{hitWords(h)}</button>
@@ -401,6 +416,13 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
                 })}
               </div>
             )}
+            <div className="atk-add-after">
+              <strong>Add to it</strong>
+              {!miss && <label>To hit +<input value={lateHit} placeholder="0" onChange={(e) => setLateHit(e.target.value.replace(/[^-\d]/g, ''))} onKeyDown={(e) => e.key === 'Enter' && addLate('attack')} /></label>}
+              {!miss && <button disabled={!parseInt(lateHit, 10)} onClick={() => addLate('attack')}>Add</button>}
+              {!noDmg && <label>Damage +<input value={lateDmg} placeholder="e.g. 1d6 fire" onChange={(e) => setLateDmg(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addLate('damage')} /></label>}
+              {!noDmg && <button disabled={!lateDmg.trim()} onClick={() => addLate('damage')}>Add</button>}
+            </div>
             <div className="atk-reroll">
               <strong>Reroll</strong> <small className="muted">(doesn't use an attack)</small>
               <div className="atk-reroll-btns">

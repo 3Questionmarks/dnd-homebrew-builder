@@ -3613,3 +3613,19 @@ h5.brew-sub { margin: .4rem 0 0; font-size: .85rem; color: var(--muted); font-we
 .brew-move { max-width: 11rem; }
 .brew-tile.on { border-color: var(--accent); background: var(--sunk); }
 .brew-book-head .brew-card-acts { margin-left: auto; }
+/* the attack menu in two columns: weapons on the left, how it's rolled on the right, the result under both */
+.atk-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: .9rem 1.2rem; align-items: start; }
+.atk-col { display: flex; flex-direction: column; gap: .7rem; min-width: 0; }
+.atk-col:empty { display: none; }
+.sd-panel.atk-menu { width: min(54rem, 100vw); }
+.atk-crit-row { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; } .atk-crit-row .atk-opt-name { color: var(--muted); }
+.hot-card.hot-atk { width: min(48rem, calc(100vw - 2rem)); max-height: min(var(--room), 46rem); }
+.hot-card.hot-atk .atk-menu.atk-only { gap: .8rem; } .atk-only .atk-opt { grid-template-columns: 6.5rem 1fr; } .atk-only .atk-opt .seg button { padding: .35rem .3rem; font-size: .8rem; }
+.atk-result { border-top: 1px solid var(--line); padding-top: .8rem; }
+/* a spell's rolls, under its casting menu */
+.sp-result { display: grid; gap: .6rem; border-top: 1px solid var(--line); padding-top: .7rem; }
+.sp-result-do { display: grid; gap: .45rem; }
+.sp-result .sp-adds button { padding: .2rem .6rem; }
+.atk-add-after { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; } .atk-add-after strong { margin-right: .3rem; }
+.atk-add-after label { display: flex; align-items: center; gap: .3rem; font-size: .85rem; } .atk-add-after input { width: 6rem; }
+.atk-add-after label, .hot-card .atk-add-after label { flex-direction: row; }

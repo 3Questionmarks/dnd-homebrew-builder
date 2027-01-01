@@ -27,9 +27,9 @@ import { d20Test, K, RollTags } from '../rolls'
 import { changesOf, PLAIN, RollTweaks, type Tweaks } from './RollTweaks'
 import { reachable } from '../UseOn'
 import { useTask } from '../useTask'
-import { attackKeys, resultsOf, rollSpell, type SpellHit } from './rollSpell'
+import { attackKeys, resultsOf, rollDamage, rollSpell, type SpellHit } from './rollSpell'
+import { SpellResult, type Rolled } from './SpellResult'
 import { abbrOf, abilityName, saveText } from './show'
-import { showHits } from './SpellHits'
 import { afterHits, pushAll, RollOnce, TableResults } from './SpellTables'
 import { rollTable, tablesFor } from '../../engine/spellTables'
 import { compute } from '../../engine/compute'
@@ -103,16 +103,21 @@ export function CastCard({ s, held, long, onDone, onCancel, ...props }: SpellDoi
 
   // this cast only: how it's rolled, and what's added
   const first = rolls.parts[0], hits = !!first?.attack && !quiet, [tweaks, setTweaks] = useState<Tweaks>(PLAIN)
-  const rollAll = () => {
+  /** `reroll`: the same attack rolled again, which isn't another attack */
+  const rollAll = (reroll = false) => {
     const list = rollSpell({ s: { ...s, def }, rolls, char, comp, reg, mode: roller.mode, change: changesOf(tweaks) })
     for (const r of resultsOf(list)) roller.push(r)
+    if (reroll) return list
     if (hits) onAct('attack', `your ${def.name} attack roll`)
     for (const h of list) if (h.hit) onRoll(attackKeys(first, s.ability), `your ${def.name} attack roll`)
     return list
   }
   /** What the attacks lead to: life drained, or another target. */
   const after = (list: SpellHit[]) => afterHits({ def, list, level, spell: def.name, again: () => rollAll(), onHeal: (n) => update((c) => because(c, heal(c, n, comp.stat('hp'), reg), def.name, { max: comp.stat('hp') })) })
-  const rollOnly = () => { const list = rollAll(); onDone(); showHits(def.name, list, undefined, after(list)) }
+  const [rolled, setRolled] = useState<Rolled | null>(null)
+  const rollOnly = () => { const list = rollAll(); setRolled((r) => ({ list, earlier: r ? [r.list, ...r.earlier].slice(0, 5) : [], cast: r?.cast ?? false, extra: r?.extra, heals: r?.heals })) }
+  const damageAgain = (h: SpellHit) => { const d = h.damage; return d && rollDamage(d.hit?.expr ?? d.expr, d.label.replace(' (Crit)', ''), h.crit, char, reg) }
+  const damageMore = (expr: string, h: SpellHit) => rollDamage(expr, `${h.name}: added`, h.crit, char, reg)
   /** Rolled once for everyone, and not again when sending it has to be tried again. */
   const amount = (k: 'heal' | 'temp') => {
     const p = rolls.parts.find((x) => x[k])
@@ -164,13 +169,14 @@ export function CastCard({ s, held, long, onDone, onCancel, ...props }: SpellDoi
     })
     const saves = rolls.parts.find((p) => p.save && !p.damage)
     say(`${s.item?.on ? 'Ended' : 'Cast'} ${def.name}${def.level && level > def.level ? ` at level ${level}` : ''}${pay.by === 'ritual' ? ' as a Ritual' : ''}${rounds ? ` (${castTime})` : ''}${on ? ` on ${on}` : ''}${saves ? `: ${saveText(reg, saves, s.dc.total)}` : ''}${ended ? `: ${ended.text}` : ''}`, !!on)
-    onDone()
     const lights = area ? rolls.parts.filter((p) => p.heal).map((p) => { const name = p.name ?? def.name, r = roll(untyped(p.heal!), `${def.name}: ${name}`); roller.push(r); return { name, r } }) : []
     const got = s.item?.on ? [] : tablesFor(def.tables, pick).map((t) => ({ t, first: rollTable(t, def.name, pick) }))
     for (const x of got) pushAll(x.first, roller.push)
-    const foot = <>{after(list)}{got.map(({ t, first }, i) => <TableResults key={i} spell={def.name} table={t} first={first} pick={pick} reg={reg} dc={s.dc.total} push={roller.push} />)}
+    const extra = <>{got.map(({ t, first }, i) => <TableResults key={i} spell={def.name} table={t} first={first} pick={pick} reg={reg} dc={s.dc.total} push={roller.push} />)}
       {!s.item?.on && def.aside?.map((p) => <div key={p.name} className="sp-odds-line"><div><strong>{p.name}</strong>{p.save && <small className="muted block">{saveText(reg, p, s.dc.total)}</small>}{p.check && (() => { const t = d20Test(comp, roller.mode, comp.stat(s.ability), K.check(s.ability)); return <span className="block"><RollOnce expr={t.expr} label={`${def.name}: ${p.name}${t.suffix}`} push={roller.push} /></span> })()}{p.damage && <span className="block"><RollOnce expr={p.damage} label={`${def.name}: ${p.name}`} push={roller.push} /></span>}</div></div>)}</>
-    if (hits || list.length > 1 || lights.length || got.length || (def.aside && !s.item?.on)) showHits(def.name, list, lights.map(({ name, r }) => ({ name, roll: r, more: <HealArea amount={r.total} party={party} onHeal={(t) => healArea(r.total, name, t)} /> })), foot)
+    // what it rolled, under the menu, where it can still be changed
+    if (hits || list.length > 1 || lights.length || got.length || (def.aside && !s.item?.on)) setRolled({ list, earlier: [], cast: true, extra, heals: lights.map(({ name, r }) => ({ name, roll: r, more: <HealArea amount={r.total} party={party} onHeal={(t) => healArea(r.total, name, t)} /> })) })
+    else onDone()
   }
   // Dispel Magic: what's on them, and a check for each spell above the slot's level, made once
   const onThem = !def.dispels ? [] : to.party.length ? spellsAmong(reg, (party.find((m) => m.character === to.party[0])?.card?.tags ?? []).flatMap((t) => (t.id?.startsWith('e:') ? [t.id.slice(2)] : []))) : to.me ? spellsAmong(reg, char.activeEffects ?? []) : []
@@ -209,6 +215,17 @@ export function CastCard({ s, held, long, onDone, onCancel, ...props }: SpellDoi
   const chips = <T,>(label: string, list: { v: T; name: string; why?: string }[], on: (v: T) => boolean, set: (v: T) => void) => (
     <div className="cast-line"><span>{label}</span><span className="cast-kinds">{list.map((x, i) => <button type="button" key={i} className={`role-chip ${on(x.v) ? 'on' : ''}`} aria-pressed={on(x.v)} disabled={!!x.why} title={x.why || undefined} onClick={() => set(x.v)}>{x.name}</button>)}</span></div>)
   const shown = { ...s, def }
+  if (rolled) return (
+    <div className="sp-cast">
+      <CastFacts s={shown} comp={comp} />
+      <SpellResult modes={!quiet && <RollTweaks part={first} rolls={rolls} {...{ tweaks, setTweaks }} modes />} spell={def.name} rolled={rolled} set={setRolled} again={() => rollAll(true)} damageAgain={damageAgain} damageMore={damageMore} push={roller.push} after={after}
+        inspired={comp.activeEffects.includes('inspired') ? char.inspirationDie ?? 6 : undefined} useInspiration={() => update((c) => ({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => x !== 'inspired') }))} />
+      <div className="row cast-go">
+        <button type="button" className="hot-go on" autoFocus onClick={onDone}>Done</button>
+        {hits && <button type="button" title="Doesn't cast it again, such as for an attack on a later turn" onClick={rollOnly}>Roll again without casting</button>}
+      </div>
+    </div>
+  )
   return (
     <div className="sp-cast">
       <CastFacts s={shown} comp={comp} />

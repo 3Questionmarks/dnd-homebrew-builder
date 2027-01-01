@@ -22,6 +22,11 @@
 - Stand Up (`src/engine/standUp.ts`) takes half your Speed before any Dash and ends Prone. It can't while something else keeps you Prone (Unconscious, a spell's effect), and in turn-based mode only with that much movement left. On the sheet it shows among the combat actions only while Prone; the hotbar's book always has it.
 - Help on a check lists only what the helper is proficient with. Distracting an enemy targets no player: it puts a "Distracting" effect on the helper as a reminder.
 
+## Attacking
+- The Attack menu (`src/ui/AttackMenu.tsx`) is in two columns, the weapons and what they fire on the left and how it's rolled on the right, and becomes one column where there's no room. On the hotbar its card is as wide. The result goes under both, in the same menu, brought into sight.
+- A spell's rolls stay in its casting menu (`src/ui/spells/SpellResult.tsx`) instead of a pop-up: rerolled (all of it, or only the damage, with Advantage or a critical hit picked again), a number or more damage added, Bardic Inspiration, and up to five earlier rolls to go back to. Done closes it. Rerolling isn't another attack.
+- Both results can have a number added to hit, or more damage, once the roll has been seen.
+
 ## Ready
 - Ready gives a real readied action to use, with a visible reminder. An effect with `readies: true` asks what to ready; the choice is in `char.settings.readied`. Code: `src/engine/readied.ts`, `src/ui/ReadyAsk.tsx`, `src/ui/useReadied.tsx`.
 - A readied spell is cast at once, spends its slot, and is held with Concentration.
