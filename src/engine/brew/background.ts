@@ -9,12 +9,9 @@ import { givesOf, partsOf, type Gives } from './mods'
 import { isStandard, readWays, waysFeature, type Way } from './abilities'
 
 export type ToolPick = { one: string } | { kind: string; name?: string } | undefined
-export interface BgForm {
-  id?: string
+/** What a background and a species both give, as their forms show it */
+export interface OriginForm {
   name: string
-  swap: '' | 'replaces' | 'alongside'
-  of: string
-  description: string
   /** the abilities it raises: +2 to one and +1 to another, or +1 to each; or its own increases and choices */
   abilities: string[]
   abilityMode: 'standard' | 'own'
@@ -30,23 +27,30 @@ export interface BgForm {
   languages: string[]
   languagePick?: Pick
   tool: ToolPick
-  /** the feat: one, a choice of these, or any origin feat */
   /** the feats it gives: each one feat, a choice of these, or any of some categories (none: any feat) */
   featGrants: FeatGrant[]
-  /** the equipment to choose between: items ("2 Dagger") and gold each */
-  equipment: { items: string[]; gold: number }[]
   /** what else it gives: modifiers, spells and choices, as a feat does */
   gives: Gives
-  tags: string[]
   actions: ActionForm[]
+  /** the parts it read, kept as written while the form's are the same */
+  kept: Partial<Record<'abilities' | 'skills' | 'languages' | 'tool' | 'feats', Feature>>
+  /** the order its features were in: parts by kind, and "action" for each action card */
+  order?: string[]
+}
+export interface BgForm extends OriginForm {
+  id?: string
+  swap: '' | 'replaces' | 'alongside'
+  of: string
+  description: string
+  /** the equipment to choose between: items ("2 Dagger") and gold each */
+  equipment: { items: string[]; gold: number }[]
+  tags: string[]
   needs: string[]
   needsBooks?: string[]
   book?: string
   page?: string
   /** what the form doesn't show, kept as it was */
   rest: Record<string, unknown>
-  /** the parts it read, kept as written while the form's are the same */
-  kept: Partial<Record<'abilities' | 'skills' | 'languages' | 'tool' | 'feats', Feature>>
   /** equipment the form can't show (other labels, descriptions), kept as it was */
   keptEquipment?: StartingOption[]
 }
@@ -54,8 +58,9 @@ export interface BgForm {
 const KEYS = ['kind', 'id', 'name', 'replaces', 'alongside', 'description', 'startingEquipment', 'features', 'needsHomebrew', 'needsBooks', 'book', 'page', 'tags']
 const none = (): Gives => ({ mods: [], groups: [] })
 
-export const emptyBackground = (): BgForm => ({ name: '', swap: '', of: '', description: '', abilities: [], abilityMode: 'standard', abilityWays: [[]], abilityText: '', skills: [], expertise: [], languages: [], tool: undefined,
-  featGrants: [], equipment: [{ items: [], gold: 0 }, { items: [], gold: 50 }], gives: none(), tags: [], actions: [], needs: [], rest: {}, kept: {} })
+export const emptyOrigin = (): OriginForm => ({ name: '', abilities: [], abilityMode: 'standard', abilityWays: [[]], abilityText: '', skills: [], expertise: [], languages: [], tool: undefined,
+  featGrants: [], gives: none(), actions: [], kept: {} })
+export const emptyBackground = (): BgForm => ({ ...emptyOrigin(), swap: '', of: '', description: '', equipment: [{ items: [], gold: 0 }, { items: [], gold: 50 }], tags: [], needs: [], rest: {} })
 
 const only = (o: object, keys: string[]) => Object.keys(o).every((k) => keys.includes(k))
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six']
@@ -99,6 +104,31 @@ function partOf(ft: Feature): Part | undefined {
   return undefined
 }
 
+/** The parts of an origin's features the form shows, into it; the rest as action cards. */
+export function readFeatures(f: OriginForm, features: Feature[]) {
+  const order: string[] = []
+  // a feature that only gives modifiers and choices: the Ability Scores of its own, or the background's own benefits
+  const bare = (ft: Feature) => only(ft, ['name', 'description', 'effects', 'choices']) && !!(ft.effects?.length || ft.choices?.length)
+  for (const ft of features) {
+    const p = partOf(ft), k = p && (Object.keys(p)[0] as keyof OriginForm['kept'])
+    if (p && k && !f.kept[k]) {
+      order.push(k)
+      if ('feats' in p) f.featGrants = structuredClone(p.feats)
+      else if ('skills' in p) Object.assign(f, structuredClone(p.skills))
+      else if ('languages' in p) Object.assign(f, structuredClone(p.languages))
+      else Object.assign(f, structuredClone(p))
+      f.kept[k] = ft
+    } else if (ft.name === 'Ability Scores' && !f.kept.abilities && readWays(ft)) {
+      const ways = readWays(ft)!
+      if (isStandard(ways)) f.abilities = [...(ways[0][0] as { from: string[] }).from]
+      else { f.abilityMode = 'own'; f.abilityWays = ways; f.abilityText = ft.description ?? '' }
+      f.kept.abilities = ft; order.push('abilities')
+    } else if (ft.name === f.name && !ft.description && bare(ft) && !f.gives.mods.length && !f.gives.groups.length) { f.gives = givesOf(ft.effects ?? [], ft.choices ?? []); order.push('gives') }
+    else { f.actions.push(actionOf(ft)); order.push('action') }
+  }
+  f.order = order
+}
+
 export function bgForm(d: Record<string, unknown>): BgForm {
   const f = emptyBackground()
   f.id = d.id as string | undefined
@@ -112,24 +142,7 @@ export function bgForm(d: Record<string, unknown>): BgForm {
   f.page = d.page === undefined ? undefined : String(d.page)
   f.rest = Object.fromEntries(Object.entries(d).filter(([k]) => !KEYS.includes(k)))
   f.tags = Array.isArray(d.tags) ? d.tags.map(String) : []
-  // a feature that only gives modifiers and choices: the Ability Scores of its own, or the background's own benefits
-  const bare = (ft: Feature) => only(ft, ['name', 'description', 'effects', 'choices']) && !!(ft.effects?.length || ft.choices?.length)
-  for (const ft of (d.features as Feature[] | undefined) ?? []) {
-    const p = partOf(ft), k = p && (Object.keys(p)[0] as keyof BgForm['kept'])
-    if (p && k && !f.kept[k]) {
-      if ('feats' in p) f.featGrants = structuredClone(p.feats)
-      else if ('skills' in p) Object.assign(f, structuredClone(p.skills))
-      else if ('languages' in p) Object.assign(f, structuredClone(p.languages))
-      else Object.assign(f, structuredClone(p))
-      f.kept[k] = ft
-    } else if (ft.name === 'Ability Scores' && !f.kept.abilities && readWays(ft)) {
-      const ways = readWays(ft)!
-      if (isStandard(ways)) f.abilities = [...(ways[0][0] as { from: string[] }).from]
-      else { f.abilityMode = 'own'; f.abilityWays = ways; f.abilityText = ft.description ?? '' }
-      f.kept.abilities = ft
-    } else if (ft.name === f.name && !ft.description && bare(ft) && !f.gives.mods.length && !f.gives.groups.length) f.gives = givesOf(ft.effects ?? [], ft.choices ?? [])
-    else f.actions.push(actionOf(ft))
-  }
+  readFeatures(f, (d.features as Feature[] | undefined) ?? [])
   const eq = (d.startingEquipment as StartingOption[] | undefined) ?? []
   if (eq.every((o, i) => o.label === String.fromCharCode(65 + i) && !o.description && (o.items ?? []).every((x) => typeof x === 'string'))) f.equipment = eq.map((o) => ({ items: (o.items ?? []) as string[], gold: o.gold ?? 0 }))
   else f.keptEquipment = eq
@@ -143,15 +156,15 @@ const names = (ids: string[], of: (id: string) => string | undefined) => {
 const TOOL_KINDS: Record<string, string> = { artisan: "Artisan's Tools", gaming: 'Gaming Set', musical: 'Musical Instrument' }
 export const toolKindName = (kind: string, name?: string) => name || TOOL_KINDS[kind] || 'tool'
 
-/** The background the form makes, without `kind`. `reg` names its abilities, skills, tools and feat. */
-export function bgOf(f: BgForm, reg: Registry): Record<string, unknown> {
-  const same = (k: keyof BgForm['kept'], p: object) => f.kept[k] && JSON.stringify(partOf(f.kept[k]!)) === JSON.stringify(p) ? f.kept[k]! : undefined
-  const parts: Feature[] = []
+/** The features an origin's form makes: its parts, then its action cards. */
+export function featuresOf(f: OriginForm, reg: Registry): Feature[] {
+  const same = (k: keyof OriginForm['kept'], p: object) => f.kept[k] && JSON.stringify(partOf(f.kept[k]!)) === JSON.stringify(p) ? f.kept[k]! : undefined
+  const parts = new Map<string, Feature>(), put = (kind: string, ft: Feature) => parts.set(kind, ft)
   {
     const ways = f.abilityMode === 'own' ? f.abilityWays.filter((w) => w.length) : f.abilities.length ? [[{ kind: 'pick', count: 1, amount: 2, from: f.abilities }, { kind: 'pick', count: 1, amount: 1, from: f.abilities }], f.abilities.map((a) => ({ kind: 'fixed', ability: a, amount: 1 }))] as Way[] : []
     const kept = f.kept.abilities, was = kept && readWays(kept)
-    if (kept && JSON.stringify(was) === JSON.stringify(ways) && (f.abilityMode === 'standard' || f.abilityText === (kept.description ?? ''))) parts.push(kept)
-    else { const ft = waysFeature(ways, reg, f.abilityMode === 'own' && kept && f.abilityText === (kept.description ?? '') ? '' : f.abilityMode === 'own' ? f.abilityText : ''); if (ft) parts.push(ft) }
+    if (kept && JSON.stringify(was) === JSON.stringify(ways) && (f.abilityMode === 'standard' || f.abilityText === (kept.description ?? ''))) put('abilities', kept)
+    else { const ft = waysFeature(ways, reg, f.abilityMode === 'own' && kept && f.abilityText === (kept.description ?? '') ? '' : f.abilityMode === 'own' ? f.abilityText : ''); if (ft) put('abilities', ft) }
   }
   const skillName = (s: string) => reg.rules.skills.find((x) => x.id === s)?.name
   const langs = (reg.rules.languages ?? []).map((l) => ({ id: l.id ?? slug(l.name), name: l.name })), langName = (s: string) => langs.find((l) => l.id === s)?.name
@@ -160,7 +173,7 @@ export function bgOf(f: BgForm, reg: Registry): Record<string, unknown> {
   const choiceOf = (id: string, name: string, from: string, p: Pick, grant?: string) => ({ id, name, from, ...(p.count !== 1 ? { choose: p.count } : {}), ...(p.from.length ? { filter: p.from } : {}), ...(grant ? { grant } : {}) }) as Choice
   /** "two skills of your choice", "one of Arcana or History" */
   const pickText = (p: Pick, what: [string, string], of: (id: string) => string | undefined) => `${WORDS[p.count] ?? p.count} ${p.from.length ? `of ${names(p.from, of).replace(/ and ([^,]*)$/, ' or $1')}` : `${what[p.count > 1 ? 1 : 0]} of your choice`}`
-  if (sk.skills.length || sk.skillPick || sk.expertise.length || sk.expertPick) parts.push(same('skills', { skills: sk }) ?? {
+  if (sk.skills.length || sk.skillPick || sk.expertise.length || sk.expertPick) put('skills', same('skills', { skills: sk }) ?? {
     name: 'Skill Proficiencies',
     description: [[...(sk.skills.length ? [names(sk.skills, skillName)] : []), ...(sk.skillPick ? [pickText(sk.skillPick, ['skill', 'skills'], skillName)] : [])].join(', and ')
       .replace(/^([a-z])/, (c) => c.toUpperCase()), ...(sk.expertise.length || sk.expertPick ? [`Expertise in ${[...(sk.expertise.length ? [names(sk.expertise, skillName)] : []), ...(sk.expertPick ? [pickText(sk.expertPick, ['skill', 'skills'], skillName)] : [])].join(', and ')}`] : [])]
@@ -169,14 +182,14 @@ export function bgOf(f: BgForm, reg: Registry): Record<string, unknown> {
     ...(sk.skillPick || sk.expertPick ? { choices: [...(sk.skillPick ? [choiceOf('skills', 'Skill', 'skills', sk.skillPick)] : []), ...(sk.expertPick ? [choiceOf('expertise', 'Expertise', 'skills', sk.expertPick, 'expertise')] : [])] } : {}),
   })
   const lg: Languages = { languages: f.languages, ...(pick(f.languagePick) ? { languagePick: f.languagePick } : {}) }
-  if (lg.languages.length || lg.languagePick) parts.push(same('languages', { languages: lg }) ?? {
+  if (lg.languages.length || lg.languagePick) put('languages', same('languages', { languages: lg }) ?? {
     name: 'Languages',
     description: [...(lg.languages.length ? [names(lg.languages, langName)] : []), ...(lg.languagePick ? [pickText(lg.languagePick, ['language', 'languages'], langName)] : [])].join(', and ').replace(/^([a-z])/, (c) => c.toUpperCase()) + '.',
     ...(lg.languages.length ? { effects: [{ proficiency: lg.languages.map((s) => `language.${s}`) }] } : {}),
     ...(lg.languagePick ? { choices: [choiceOf('languages', 'Language', 'languages', lg.languagePick)] } : {}),
   })
   const tool = f.tool
-  if (tool && ('one' in tool ? tool.one : true)) parts.push(same('tool', { tool }) ?? ('one' in tool
+  if (tool && ('one' in tool ? tool.one : true)) put('tool', same('tool', { tool }) ?? ('one' in tool
     ? { name: 'Tool Proficiency', description: reg.items[tool.one]?.name ?? tool.one, effects: [{ proficiency: [`tool.${tool.one}`] }] }
     : { name: 'Tool Proficiency', description: `Choose one kind of ${toolKindName(tool.kind, tool.name)}.`, choices: [{ id: 'tool', name: toolKindName(tool.kind, tool.name), from: 'tools', ...(tool.kind ? { category: tool.kind } : {}) } as Choice] }))
   const grants = f.featGrants.map((g): FeatGrant => ({ ...g, feats: g.way === 'any' ? [] : g.feats.slice(0, g.way === 'one' ? 1 : undefined), categories: g.way === 'any' ? g.categories : [] }))
@@ -189,14 +202,27 @@ export function bgOf(f: BgForm, reg: Registry): Record<string, unknown> {
     const text = (g: FeatGrant) => g.way === 'one' ? `${featName(g.feats[0])}.`
       : g.way === 'choice' ? `Choose ${WORDS[g.count] ?? g.count}: ${names(g.feats, featName).replace(/ and ([^,]*)$/, ' or $1')}.`
       : `Choose ${g.count === 1 ? (/^[AEIOU]/.test(g.categories.length ? catName(g.categories[0]) : 'x') ? 'an' : 'a') : WORDS[g.count] ?? g.count} ${g.categories.length ? `${names(g.categories, catName).replace(/ and ([^,]*)$/, ' or $1')} ` : ''}feat${g.count > 1 ? 's' : ''}.`
-    parts.push(same('feats', { feats: grants }) ?? {
+    put('feats', same('feats', { feats: grants }) ?? {
       name: `${originOnly ? 'Origin ' : ''}Feat${total > 1 ? 's' : ''}`, ...(originOnly ? { requires: 'option.originFeats' } : {}), description: grants.map(text).join(' '),
       choices: grants.map((g, k) => ({ id: k ? `feat${k + 1}` : 'feat', name: 'Feat', from: 'feats', ...(g.count !== 1 ? { choose: g.count } : {}),
         ...(g.way === 'any' ? (g.categories.length ? { category: g.categories.length === 1 ? g.categories[0] : g.categories } : {}) : { filter: g.feats }) } as Choice)),
     })
   }
   const { effects, choices } = partsOf(f.gives)
-  if (effects.length || choices.length) parts.push({ name: f.name.trim(), ...(effects.length ? { effects } : {}), ...(choices.length ? { choices } : {}) })
+  if (effects.length || choices.length) put('gives', { name: f.name.trim(), ...(effects.length ? { effects } : {}), ...(choices.length ? { choices } : {}) })
+  // in the order they were read in; what's new after
+  const acts = f.actions.map(featureOf), out: Feature[] = []
+  let a = 0
+  for (const t of f.order ?? []) {
+    if (t === 'action') { if (a < acts.length) out.push(acts[a++]) }
+    else if (parts.has(t)) { out.push(parts.get(t)!); parts.delete(t) }
+  }
+  return [...out, ...parts.values(), ...acts.slice(a)]
+}
+
+/** The background the form makes, without `kind`. `reg` names its abilities, skills, tools and feat. */
+export function bgOf(f: BgForm, reg: Registry): Record<string, unknown> {
+  const features = featuresOf(f, reg)
   const eq = f.equipment.map((o) => ({ items: o.items.map((x) => x.trim()).filter(Boolean), gold: o.gold })).filter((o) => o.items.length || o.gold)
   const equipment = f.keptEquipment ?? (eq.length ? eq.map((o, i) => ({ label: String.fromCharCode(65 + i), ...(o.items.length ? { items: o.items } : {}), ...(o.gold ? { gold: o.gold } : {}) })) : undefined)
   const id = f.id && f.id !== slug(f.name) ? f.id : undefined
@@ -207,7 +233,7 @@ export function bgOf(f: BgForm, reg: Registry): Record<string, unknown> {
     ...(equipment ? { startingEquipment: equipment } : {}),
     ...(f.book ? { book: f.book } : {}), ...(f.page ? { page: /^\d+$/.test(f.page) ? +f.page : f.page } : {}),
     ...f.rest,
-    features: [...parts, ...f.actions.map(featureOf)],
+    features,
   }
 }
 

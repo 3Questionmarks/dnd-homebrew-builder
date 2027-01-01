@@ -58,6 +58,13 @@
   - Tags, shown on its card on the Build page. Other features use the feat form's action cards.
 - It writes those parts as the app's own backgrounds have them, with their usual words, so the Build page treats them the same. It reads the app's backgrounds back into the same parts (the "start from a copy of" list has them). A part written another way, or equipment it can't show, is kept as it was.
 
+## Species of your own
+
+- The species form has what a species has in the books: creature type, size (one, or several such as "Small or Medium"), Speed, other speeds (feet, or equal to its Speed), senses, facts for Details, lore and names for the random name button.
+- It shares the background form's sections (ability scores, proficiencies, languages, a tool, feats, Benefits), so older and homebrew species can give those; 2024 species leave them empty. Other features are its traits, as action cards.
+- It reads the app's species back unchanged, features in the order they were written, so "start from a copy" works for all of them.
+- Several sizes are shown as written; the Build page doesn't ask which one, for Humans either.
+
 ## Effects of your own
 
 - The Homebrew page makes effects: name, icon (any of the app's own icons), the text shown when it's hovered, how long it lasts, whether it stacks, conditions it gives, effects it ends when it comes on, and modifiers while it's on. Actions can then put it on you or on others like any of the app's effects.

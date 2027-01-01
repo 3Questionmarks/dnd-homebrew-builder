@@ -10,6 +10,9 @@ import type { Registry } from '../engine/types'
 import { download } from '../state'
 import { ask } from './Ask'
 import { BackgroundEditor } from './brew/BackgroundEditor'
+import { SpeciesEditor } from './brew/SpeciesEditor'
+import { emptySpecies, speciesOf } from '../engine/brew/species'
+import { bgOf, emptyBackground } from '../engine/brew/background'
 import { EffectEditor } from './brew/EffectEditor'
 import { FeatEditor } from './brew/FeatEditor'
 import { effectIn } from '../engine/effectDoc'
@@ -35,17 +38,17 @@ export const TEMPLATES: Record<string, string> = {
   rules: `# Changes a core rule for everyone using this homebrew\nkind: rules\nformulas:\n  # Proficiency bonus that grows every 3 levels instead of 4\n  proficiencyBonus: "2 + floor((level - 1) / 3)"\n`,
 }
 const TILES: [string, IconName, boolean][] = [
-  ['book', 'roleBook', true], ['feat', 'roleQuill', true], ['option', 'cardShield', true], ['class', 'roleFlag', false], ['subclass', 'roleHood', false], ['species', 'roleLeaves', false], ['background', 'roleCompass', true],
+  ['book', 'roleBook', true], ['feat', 'roleQuill', true], ['option', 'cardShield', true], ['class', 'roleFlag', false], ['subclass', 'roleHood', false], ['species', 'roleLeaves', true], ['background', 'roleCompass', true],
   ['item', 'bag', false], ['spell', 'spellBook', false], ['creature', 'rolePaw', false], ['glossary', 'roleLantern', true], ['effect', 'effect', true], ['rules', 'roleScales', false],
 ]
 /** the kinds with a form of their own, and what it's called */
-const FORMS = { feat: 'feat', option: 'option', glossary: 'tooltip', effect: 'effect', background: 'background', book: 'book' } as const
+const FORMS = { feat: 'feat', option: 'option', glossary: 'tooltip', effect: 'effect', background: 'background', species: 'species', book: 'book' } as const
 /** an entry's kind as the page shows it: an effect of your own is a rules file underneath */
 const kindOf = (e: { kind: string; key: string }) => (e.key.startsWith('rules:effect-') ? 'effect' : e.key.startsWith('rules:book-') ? 'book' : e.kind)
 const tileName = (kind: string) => (kind === 'effect' ? 'Effect' : kind === 'book' ? 'Book' : KIND[kind])
 const iconOf = (kind: string): IconName => TILES.find((t) => t[0] === kind)?.[1] ?? 'roleBook'
 
-type Form = 'feat' | 'option' | 'tooltip' | 'effect' | 'background' | 'book'
+type Form = 'feat' | 'option' | 'tooltip' | 'effect' | 'background' | 'species' | 'book'
 type Open = { as: 'yaml'; file: number } | { as: Form; file: number; doc: number; start?: Record<string, unknown> }
 /** What's open, kept while another page is open; and the kind of thing being started */
 let kept: { open: Open | null; name: string; text: string; starting: string | null } = { open: null, name: '', text: '', starting: null }
@@ -108,7 +111,9 @@ export function HomebrewTab({ reg, files, setFiles, part }: {
     if (kind === 'book') return setOpen({ as: 'book', file: -1, doc: -1, start: { kind: 'rules', books: [{ name, ...(version ? { version } : {}) }] } })
     if (kind === 'effect') return setOpen({ as: 'effect', file: -1, doc: -1, start: { kind: 'rules', ...inBook, effects: [{ ...copy, ...own, name: name || 'New Effect' }] } })
     const form = FORMS[kind as keyof typeof FORMS]
-    if (form) return setOpen({ as: form, file: -1, doc: -1, start: { ...copy, kind, ...own, ...inBook } })
+    // from scratch: what the blank form has (a species' size and speed, a background's equipment options)
+    const blank = b.copy ? {} : kind === 'species' ? speciesOf(emptySpecies(), reg) : kind === 'background' ? bgOf(emptyBackground(), reg) : {}
+    if (form) return setOpen({ as: form, file: -1, doc: -1, start: { ...blank, ...copy, kind, ...own, ...inBook } })
     const text = b.copy ? stringify({ kind, ...copy, ...own, ...inBook }, { lineWidth: 0 })
       : (TEMPLATES[kind] ?? `kind: ${kind}\n`).replace(/^name: .*$/m, (l) => `${name ? `name: ${JSON.stringify(name)}` : l}${version ? `\nversion: ${JSON.stringify(version)}` : ''}${book ? `\nbook: ${JSON.stringify(book)}` : ''}`)
     setOpen({ as: 'yaml', file: -1 }); setName(`my-${kind}${name ? `-${slug(name)}` : ''}.yaml`); setText(text)
@@ -143,6 +148,10 @@ export function HomebrewTab({ reg, files, setFiles, part }: {
   if (open?.as === 'feat' || open?.as === 'option') return <div className="homebrew">
     <div className="page-head"><h1>{open.file >= 0 && open.start ? `Edit ${String(open.start.name)}` : `New ${open.as}`}</h1></div>
     <FeatEditor key={open.as} option={open.as === 'option'} reg={reg} start={open.start} others={files} fileName={open.file >= 0 ? files[open.file]?.name : undefined} onSave={saveFeat(open)} onCancel={() => setOpen(null)} />
+  </div>
+  if (open?.as === 'species') return <div className="homebrew">
+    <div className="page-head"><h1>{open.file >= 0 && open.start ? `Edit ${String(open.start.name)}` : 'New species'}</h1></div>
+    <SpeciesEditor reg={reg} start={open.start} others={files} fileName={open.file >= 0 ? files[open.file]?.name : undefined} onSave={saveFeat(open)} onCancel={() => setOpen(null)} />
   </div>
   if (open?.as === 'background') return <div className="homebrew">
     <div className="page-head"><h1>{open.file >= 0 && open.start ? `Edit ${String(open.start.name)}` : 'New background'}</h1></div>
