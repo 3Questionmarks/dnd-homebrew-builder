@@ -462,6 +462,8 @@ export interface SpeciesDef {
   names?: SpeciesNames
   /** Languages this species always knows (2024 species grant none; older and homebrew ones often do). */
   languages?: string[]
+  /** words to sort and find it by */
+  tags?: string[]
   features: Feature[]
   source?: string
   /** Switched off under Sources: characters that have it keep it, but it isn't offered. */
