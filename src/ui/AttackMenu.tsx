@@ -77,6 +77,8 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   // one-off changes for this attack: +bonus or a set total to hit; extra damage, or damage replaced
   const [hitAdd, setHitAdd] = useState(''), [hitSet, setHitSet] = useState(''), [dmgAdd, setDmgAdd] = useState(''), [dmgSet, setDmgSet] = useState('')
   const [note, setNote] = useState('')
+  // a number, or more damage, added once the roll's seen
+  const [lateHit, setLateHit] = useState(''), [lateDmg, setLateDmg] = useState('')
   // spells cast on the hit: those picked beforehand, and the slot for each
   const [spells, setSpells] = useState<Set<string>>(new Set(initialSpell ? [initialSpell] : [])), [slots, setSlots] = useState<Record<string, Pay>>({})
   const [uses, setUses] = useState<'action' | 'bonus' | 'reaction' | 'free'>(initialUses)
@@ -185,8 +187,6 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
     setRes({ a, shot, faded, hit, dmg: dmg ?? { ...hit, total: 0, detail: 'A natural 1 always misses', split: undefined, label }, crit: isCrit, added: [...extras.map((r) => ({ name: r.name, total: 0, to: 'pre' })), ...cast], later: only && !missed ? { expr, extras } : undefined })
     setChosen(new Set()); setForceCrit(false)
   }
-  // a number, or more damage, added once the roll's seen
-  const [lateHit, setLateHit] = useState(''), [lateDmg, setLateDmg] = useState('')
   const addLate = (to: 'attack' | 'damage') => {
     if (!res) return
     const name = `Added${res.added.some((x) => x.name.startsWith('Added')) ? ` ${res.added.length + 1}` : ''}`

@@ -12,7 +12,7 @@ export const attackKeys = (r: Rolls, ability: string) => K.attack(r.attack === '
 /** What's changed for this cast only. */
 export interface RollChanges { mode?: RollMode; toHit?: number; damage?: string; crit?: boolean }
 /** One attack, dart or other part of the spell, as it was rolled. */
-export interface SpellHit { name: string; hit?: RollResult; damage?: RollResult; crit: boolean; miss: boolean; save?: string; /** it can go on to another target */ leaps?: boolean }
+export interface SpellHit { name: string; hit?: RollResult; damage?: RollResult; crit: boolean; miss: boolean; save?: string; /** it can go on to another target */ leaps?: boolean; /** its damage, as rolled again (after a miss turns into a hit) */ dmg?: { expr: string; label: string } }
 
 /** Damage, on a critical hit by the rule for those. */
 export function rollDamage(expr: string, label: string, crit: boolean, char: Character, reg: Registry): RollResult {
@@ -45,6 +45,7 @@ export function rollSpell({ s, rolls, char, comp, reg, mode, change = {}, only }
         h.crit = !!change.crit || h.hit.natural === 20
         h.miss = h.hit.natural === 1 && !h.crit
       }
+      if (expr) h.dmg = { expr: comp.damageDice(expr, ['damage.spell', `damage.spell.${def.level}`]), label: `${name} damage` }
       if (expr && !h.miss) {
         h.damage = damageOf(expr, `${name} damage`, h.crit)
         if (def.bursts && !i) h.damage = burst(h.damage, s.ability ? comp.stat(s.ability) : 0)
@@ -58,3 +59,15 @@ export function rollSpell({ s, rolls, char, comp, reg, mode, change = {}, only }
 }
 /** In the order they were rolled, for the dice log. */
 export const resultsOf = (hits: SpellHit[]) => hits.flatMap((h) => [h.hit, h.damage].filter((r) => !!r))
+
+/** The d20s of an attack roll, as rolled: two with Advantage or Disadvantage. */
+const D20 = /(\d*)d20(k[hl]1)?\[([^\]]*)\]/
+export const d20sOf = (r: RollResult) => { const m = r.detail.match(D20); return m ? m[3].split('→')[0].split(',').map((x) => +x.trim()).filter((x) => x > 0) : [] }
+/** One of its d20s rolled again, and the one kept worked out again. */
+export function rerollD20(r: RollResult, i: number): RollResult | null {
+  const m = r.detail.match(D20), was = d20sOf(r)
+  if (!m || i >= was.length) return null
+  const keep = m[2] === 'kl1' ? Math.min : Math.max, n = roll('1d20', '').total, now = was.map((v, k) => (k === i ? n : v)), old = keep(...was), kept = keep(...now)
+  const body = `${m[1]}d20${m[2] ?? ''}[${now.length > 1 ? `${now.join(', ')} → ${kept}` : kept}]`
+  return { ...r, id: Date.now() + i, time: Date.now(), total: r.total - old + kept, natural: kept, detail: `${r.detail.replace(m[0], body)}\nrerolled a d20: ${was[i]} → ${n}`, label: r.label.endsWith('(reroll)') ? r.label : `${r.label} (reroll)` }
+}
