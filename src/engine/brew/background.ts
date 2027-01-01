@@ -6,6 +6,7 @@ import { slug } from '../loader'
 import type { Choice, Feature, Registry, StartingOption } from '../types'
 import { actionOf, featureOf, type ActionForm } from './actions'
 import { givesOf, partsOf, type Gives } from './mods'
+import { isStandard, readWays, waysFeature, type Way } from './abilities'
 
 export type ToolPick = { one: string } | { kind: string; name?: string } | undefined
 export interface BgForm {
@@ -17,7 +18,9 @@ export interface BgForm {
   /** the abilities it raises: +2 to one and +1 to another, or +1 to each; or its own increases and choices */
   abilities: string[]
   abilityMode: 'standard' | 'own'
-  abilityGives: Gives
+  /** its own: one way, or several to choose from */
+  abilityWays: Way[]
+  /** its own words for them; none: made from them */
   abilityText: string
   skills: string[]
   tool: ToolPick
@@ -45,20 +48,16 @@ export interface BgForm {
 const KEYS = ['kind', 'id', 'name', 'replaces', 'alongside', 'description', 'startingEquipment', 'features', 'needsHomebrew', 'needsBooks', 'book', 'page', 'tags']
 const none = (): Gives => ({ mods: [], groups: [] })
 
-export const emptyBackground = (): BgForm => ({ name: '', swap: '', of: '', description: '', abilities: [], abilityMode: 'standard', abilityGives: none(), abilityText: '', skills: [], tool: undefined,
+export const emptyBackground = (): BgForm => ({ name: '', swap: '', of: '', description: '', abilities: [], abilityMode: 'standard', abilityWays: [[]], abilityText: '', skills: [], tool: undefined,
   featWay: '', feats: [], equipment: [{ items: [], gold: 0 }, { items: [], gold: 50 }], gives: none(), tags: [], actions: [], needs: [], rest: {}, kept: {} })
 
 const only = (o: object, keys: string[]) => Object.keys(o).every((k) => keys.includes(k))
 const BASE = ['name', 'description', 'page', 'short', 'link']
 
 /** which standard part a feature is, if it's one */
-type Part = { abilities: string[] } | { skills: string[] } | { tool: ToolPick } | { feats: { way: BgForm['featWay']; ids: string[] } }
+type Part = { skills: string[] } | { tool: ToolPick } | { feats: { way: BgForm['featWay']; ids: string[] } }
 function partOf(ft: Feature): Part | undefined {
   const c = ft.choices ?? [], fx = ft.effects ?? []
-  if (only(ft, [...BASE, 'choices']) && c.length === 1 && c[0].id === 'asi' && c[0].options?.length === 2) {
-    const two = c[0].options[0].choices?.[0]?.filter
-    if (two?.length) return { abilities: [...two] }
-  }
   const prof = fx.length === 1 && only(fx[0], ['proficiency']) ? fx[0].proficiency ?? [] : []
   if (only(ft, [...BASE, 'effects']) && prof.length && prof.every((k) => k.startsWith('skill.'))) return { skills: prof.map((k) => k.slice(6)) }
   if (only(ft, [...BASE, 'effects']) && prof.length === 1 && prof[0].startsWith('tool.')) return { tool: { one: prof[0].slice(5) } }
@@ -90,8 +89,11 @@ export function bgForm(d: Record<string, unknown>): BgForm {
     if (p && k && !f.kept[k]) {
       if ('feats' in p) { f.featWay = p.feats.way; f.feats = p.feats.ids } else Object.assign(f, structuredClone(p))
       f.kept[k] = ft
-    } else if (ft.name === 'Ability Scores' && bare(ft) && f.abilityMode === 'standard' && !f.abilities.length) {
-      f.abilityMode = 'own'; f.abilityGives = givesOf(ft.effects ?? [], ft.choices ?? []); f.abilityText = ft.description ?? ''
+    } else if (ft.name === 'Ability Scores' && !f.kept.abilities && readWays(ft)) {
+      const ways = readWays(ft)!
+      if (isStandard(ways)) f.abilities = [...(ways[0][0] as { from: string[] }).from]
+      else { f.abilityMode = 'own'; f.abilityWays = ways; f.abilityText = ft.description ?? '' }
+      f.kept.abilities = ft
     } else if (ft.name === f.name && !ft.description && bare(ft) && !f.gives.mods.length && !f.gives.groups.length) f.gives = givesOf(ft.effects ?? [], ft.choices ?? [])
     else f.actions.push(actionOf(ft))
   }
@@ -110,23 +112,13 @@ export const toolKindName = (kind: string, name?: string) => name || TOOL_KINDS[
 
 /** The background the form makes, without `kind`. `reg` names its abilities, skills, tools and feat. */
 export function bgOf(f: BgForm, reg: Registry): Record<string, unknown> {
-  const ability = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.name
   const same = (k: keyof BgForm['kept'], p: object) => f.kept[k] && JSON.stringify(partOf(f.kept[k]!)) === JSON.stringify(p) ? f.kept[k]! : undefined
   const parts: Feature[] = []
-  if (f.abilityMode === 'own') {
-    const { effects, choices } = partsOf(f.abilityGives)
-    if (effects.length || choices.length) parts.push({ name: 'Ability Scores', ...(f.abilityText.trim() ? { description: f.abilityText.trim() } : {}), ...(effects.length ? { effects } : {}), ...(choices.length ? { choices } : {}) })
-  } else if (f.abilities.length) {
-    const list = f.abilities.map((a) => ability(a) ?? a)
-    parts.push(same('abilities', { abilities: f.abilities }) ?? {
-      name: 'Ability Scores',
-      description: `**${list.join(', ')}.** ${f.abilities.length === 3 ? 'Increase one by 2 and another one by 1, or increase all three by 1.' : `Increase one by 2 and another one by 1, or increase ${f.abilities.length === 2 ? 'both' : 'each'} by 1.`} None of these increases can raise a score above 20.`,
-      choices: [{ id: 'asi', name: 'Ability score increase', options: [
-        { name: '+2 / +1', description: 'Increase one of the listed scores by 2 and a different one by 1.', choices: [
-          { id: 'plus2', name: '+2', from: 'abilities', amount: 2, filter: f.abilities }, { id: 'plus1', name: '+1', from: 'abilities', amount: 1, filter: f.abilities }] as Choice[] },
-        { name: f.abilities.map(() => '+1').join(' / '), description: `Increase all ${f.abilities.length === 3 ? 'three' : ''} listed scores by 1.`.replace('  ', ' '), effects: [{ add: Object.fromEntries(f.abilities.map((a) => [`score.${a}`, 1])) }] },
-      ] }],
-    })
+  {
+    const ways = f.abilityMode === 'own' ? f.abilityWays.filter((w) => w.length) : f.abilities.length ? [[{ kind: 'pick', count: 1, amount: 2, from: f.abilities }, { kind: 'pick', count: 1, amount: 1, from: f.abilities }], f.abilities.map((a) => ({ kind: 'fixed', ability: a, amount: 1 }))] as Way[] : []
+    const kept = f.kept.abilities, was = kept && readWays(kept)
+    if (kept && JSON.stringify(was) === JSON.stringify(ways) && (f.abilityMode === 'standard' || f.abilityText === (kept.description ?? ''))) parts.push(kept)
+    else { const ft = waysFeature(ways, reg, f.abilityMode === 'own' && kept && f.abilityText === (kept.description ?? '') ? '' : f.abilityMode === 'own' ? f.abilityText : ''); if (ft) parts.push(ft) }
   }
   if (f.skills.length) parts.push(same('skills', { skills: f.skills }) ?? {
     name: 'Skill Proficiencies', description: names(f.skills, (s) => reg.rules.skills.find((x) => x.id === s)?.name), effects: [{ proficiency: f.skills.map((s) => `skill.${s}`) }],

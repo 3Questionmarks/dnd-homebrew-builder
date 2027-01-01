@@ -300,8 +300,8 @@ export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
     case 'abilities':
       if (choice.spellAbility) return reg.rules.abilities.filter((a) => keep(a.id)).map((a) => ({ id: a.id, name: a.name, effects: [{ spellAbility: a.id }] }))
       return reg.rules.abilities.filter((a) => keep(a.id)).map((a) => ({
-        id: a.id, name: `${a.name} +${choice.amount ?? 1}`,
-        description: `Increase your ${a.name} score by ${choice.amount ?? 1}.`,
+        id: a.id, name: `${a.name} ${(choice.shownAmount ?? choice.amount ?? 1) < 0 ? '−' : '+'}${Math.abs(choice.shownAmount ?? choice.amount ?? 1)}`,
+        description: `${(choice.shownAmount ?? choice.amount ?? 1) < 0 ? 'Decrease' : 'Increase'} your ${a.name} score by ${Math.abs(choice.shownAmount ?? choice.amount ?? 1)}.`,
         effects: [{ add: { [`score.${a.id}`]: choice.amount ?? 1 } }],
       }))
     case 'languages':
@@ -1165,6 +1165,11 @@ export function compute(char0: Character, reg: Registry): Computed {
     const start = isSpeedStat(name) && !adj?.matchWalk?.[name] ? adj?.baseSet?.[name] : undefined, byEffect = setBaseOf(key, (base ?? []).reduce((n, p) => n + p.amount, 0))
     const parts = [...(start != null ? [{ amount: start, label: 'Base set by hand' }] : byEffect ? [{ ...partOf(byEffect.source, byEffect.v - (byEffect.shield ?? 0)), sub: 'sets the base' }, ...(byEffect.shield ? [{ amount: byEffect.shield, label: equippedShield?.name ?? 'Shield' }] : [])] : base), ...added(key)], mine = own(adj?.others?.[name])
     if (head === 'score') {
+      // one feature's changes to a score read as one: "every other score" adds to each, and a chosen score takes it back
+      for (let i = parts.length - 1; i > 0; i--) {
+        const j = parts.findIndex((p, k) => k < i && p.label === parts[i].label && p.sub === parts[i].sub && p.label !== 'Base score')
+        if (j >= 0) { parts[j] = { ...parts[j], amount: parts[j].amount + parts[i].amount }; parts.splice(i, 1) }
+      }
       parts.push(...own([...(char.abilityAdjust?.other?.[id] ? [{ amount: char.abilityAdjust.other[id], note: '' }] : []), ...(char.abilityAdjust?.others?.[id] ?? [])]))
       const over = parts.reduce((n, p) => n + p.amount, 0) - (vars(`max.${id}`) ?? 20)
       if (over > 0) parts.push({ amount: -over, label: `Maximum of ${vars(`max.${id}`)}` })

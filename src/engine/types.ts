@@ -231,6 +231,8 @@ export interface Choice {
   filter?: string[]
   /** For from: abilities — how much to add per pick. Default 1. */
   amount?: number
+  /** For from: abilities — the change to show, when the feature's effects add the rest (every score +1, this one −1 more: −0... shown as its total). */
+  shownAmount?: number
   /** For from: feats — only feats in this category (or any of these categories). */
   category?: string | string[]
   /** feats taken here don't need the DM's permission their prerequisite asks for (an Epic Boon at level 19) */

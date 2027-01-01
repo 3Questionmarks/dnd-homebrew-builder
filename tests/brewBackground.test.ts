@@ -1,3 +1,4 @@
+import type { Way } from '../src/engine/brew/abilities'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { readFileSync } from 'fs'
@@ -38,7 +39,7 @@ describe('the background form', () => {
   })
   it('takes its own ability increases, a choice of feats, more modifiers, tags and more equipment options', () => {
     const f = { ...emptyBackground(), name: 'Ash Born', abilityMode: 'own' as const, abilityText: '+1 Constitution',
-      abilityGives: { mods: [{ type: 'bonus', sub: 'score.con', value: '1' }], groups: [] }, featWay: 'choice' as const, feats: ['alert', 'savage_attacker'],
+      abilityWays: [[{ kind: 'fixed', ability: 'con', amount: 1 }]], featWay: 'choice' as const, feats: ['alert', 'savage_attacker'],
       gives: { mods: [{ type: 'resist', sub: 'fire', value: '' }], groups: [] }, tags: ['fire'],
       equipment: [{ items: ['Dagger'], gold: 5 }, { items: ['Mace'], gold: 2 }, { items: [], gold: 30 }] } as never as ReturnType<typeof emptyBackground>
     const doc = bgOf(f, reg), r = buildRegistry([{ name: 'b.yaml', text: bgFile(doc) }])
@@ -51,5 +52,37 @@ describe('the background form', () => {
     expect(comp.stat('score.con')).toBe(11)
     expect(bgForm(parse(bgFile(doc)))).toMatchObject({ abilityMode: 'own', abilityText: '+1 Constitution', featWay: 'choice', feats: ['alert', 'savage_attacker'], tags: ['fire'] })
     expect(bgForm(parse(bgFile(doc))).gives.mods.length).toBe(1)
+  })
+  it('makes its own ability score changes: set, chosen, every other, and ways to choose between', () => {
+    const six = reg.rules.abilities.map((a) => a.id)
+    const make = (abilityWays: Way[]) => {
+      const f = { ...emptyBackground(), name: 'Odd One', abilityMode: 'own' as const, abilityWays }
+      const doc = bgOf(f, reg), r = buildRegistry([{ name: 'b.yaml', text: bgFile(doc) }])
+      expect(r.errors).toEqual([])
+      expect(bgForm(parse(bgFile(doc))).abilityWays).toEqual(abilityWays)
+      return { r, ft: r.backgrounds.odd_one.features.find((x) => x.name === 'Ability Scores')! }
+    }
+    // +2 to one, −1 to another, +1 to every other score
+    const a = make([[{ kind: 'pick', count: 1, amount: 2, from: [] }, { kind: 'pick', count: 1, amount: -1, from: [] }, { kind: 'rest', amount: 1 }]])
+    expect(a.ft.description).toBe('+2 to one score, −1 to one score, +1 to every other score.')
+    const c = compute({ ...newCharacter(six), backgroundId: 'odd_one', choices: { 'bg:odd_one/ability_scores/plus2': ['str'], 'bg:odd_one/ability_scores/minus1': ['int'] } } as never, a.r)
+    expect(six.map((x) => c.stat(`score.${x}`))).toEqual([12, 11, 11, 9, 11, 11])
+    // the tooltip: one line for the background, with the real change
+    expect(c.explain('score.int').filter((p) => p.label === 'Odd One').map((p) => p.amount)).toEqual([-1])
+    // Strength +2, Dexterity +1; or two of four by 1
+    const b = make([[{ kind: 'fixed', ability: 'str', amount: 2 }, { kind: 'fixed', ability: 'dex', amount: 1 }], [{ kind: 'pick', count: 2, amount: 1, from: ['str', 'dex', 'con', 'wis'] }]])
+    expect(b.ft.description).toBe('Choose one: Strength +2, Dexterity +1; or +1 to two of Strength, Dexterity, Constitution or Wisdom.')
+    // a set score and one other
+    make([[{ kind: 'fixed', ability: 'str', amount: 1 }, { kind: 'pick', count: 1, amount: 1, from: [] }]])
+  })
+})
+
+describe('every other score, described', () => {
+  it('reads as the rest, not as a change to every score', async () => {
+    const { describeFeature } = await import('../src/engine/describe')
+    const f = { ...emptyBackground(), name: 'Odd Two', abilityMode: 'own' as const,
+      abilityWays: [[{ kind: 'fixed', ability: 'str', amount: 2 }, { kind: 'pick', count: 1, amount: -1, from: [] }, { kind: 'rest', amount: 1 }]] as Way[] }
+    const r = buildRegistry([{ name: 'b.yaml', text: bgFile(bgOf(f, reg)) }])
+    expect(describeFeature(r.backgrounds.odd_two.features.find((x) => x.name === 'Ability Scores')!, r)).toEqual(['+2 Strength score', '+1 to every other score'])
   })
 })

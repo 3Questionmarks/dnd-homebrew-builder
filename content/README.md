@@ -125,6 +125,7 @@ choices:
   - id: asi
     from: abilities
     amount: 1                 # abilities only: bonus per pick
+    shownAmount: 2            # abilities only: the change shown, when the feature's effects already add the rest to every score
     choose: 2
     allowDuplicates: true     # pick the same one twice
   - id: feat

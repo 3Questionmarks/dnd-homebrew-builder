@@ -49,7 +49,7 @@
 ## Backgrounds of your own
 
 - The background form starts from the 2024 rules and lets homebrew go past them:
-  - Ability Scores: the usual +2 and +1 or +1 to each of the abilities picked (normally three), or its own increases and choices from the feat form's modifiers.
+  - Ability Scores: the usual +2 and +1 or +1 to each of the abilities picked (normally three), or its own: set changes (Strength +1), scores to choose (two of these four, each +1; any amount, below 0 lowers), and every other score; or several such ways, one to choose. Scores chosen in one way must be different from each other. "Every other score" is written as a change to every score, with the chosen ones taking it back, so their chips show `shownAmount`, the real total.
   - Skills, and a tool (one, or a choice of a kind).
   - A feat: one, a choice between several, or any Origin feat.
   - Equipment as any number of options (A, B, C…), each items and GP. Items are found by searching the app's items; a name that isn't one is kept as written.
