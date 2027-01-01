@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { setCurrencies } from '../engine/coins'
 import { homebrewEntries, withNeeds, type HomebrewEntry } from '../engine/homebrew'
-import { buildRegistry, isOff, type LocalFile } from '../engine/loader'
+import { buildRegistry, bookOffKey, isOff, type LocalFile } from '../engine/loader'
 import { viewFor } from '../engine/settings'
 import { asFile, FILE_LIMIT, readTemplate, templateFile } from '../engine/templateFile'
 import { requiredRules, RULE_GROUPS, ruleName, rulesUnder } from '../engine/campaignRules'
@@ -116,7 +116,7 @@ function SaveNew({ groups, homebrew, off: switchedOff, save, cancel }: { groups:
   save: (name: string, rules: string[], homebrew: HomebrewEntry[]) => void; cancel: () => void }) {
   const [name, setName] = useState(''), [off, setOff] = useState<string[]>([])
   // everything in use goes along until it's left out
-  const [without, setWithout] = useState<string[]>(() => { const set = new Set(switchedOff); return homebrew.filter((e) => isOff(set, '', e.key)).map((e) => e.key) })
+  const [without, setWithout] = useState<string[]>(() => { const set = new Set(switchedOff); return homebrew.filter((e) => isOff(set, '', e.key) || (!!e.book && set.has(bookOffKey(e.book)))).map((e) => e.key) })
   // what's taken brings along what it needs
   const rules = groups.filter((g) => !off.includes(g.name)).flatMap((g) => g.rules), taken = withNeeds(homebrew.filter((e) => !without.includes(e.key)), homebrew)
   const chip = (key: string, label: string, list: string[], set: (l: string[]) => void, title?: string) => {

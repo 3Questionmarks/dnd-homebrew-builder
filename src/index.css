@@ -3623,9 +3623,12 @@ h5.brew-sub { margin: .4rem 0 0; font-size: .85rem; color: var(--muted); font-we
 .hot-card.hot-atk .atk-menu.atk-only { gap: .8rem; } .atk-only .atk-opt { grid-template-columns: 6.5rem 1fr; } .atk-only .atk-opt .seg button { padding: .35rem .3rem; font-size: .8rem; }
 .atk-result { border-top: 1px solid var(--line); padding-top: .8rem; }
 /* a spell's rolls, under its casting menu */
-.sp-result { display: grid; gap: .6rem; border-top: 1px solid var(--line); padding-top: .7rem; }
+.sp-result { display: grid; gap: .6rem; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); }
+.sp-result-do > button { text-align: left; }
 .sp-result-do { display: grid; gap: .45rem; }
 .sp-result .sp-adds button { padding: .2rem .6rem; }
 .atk-add-after { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; } .atk-add-after strong { margin-right: .3rem; }
 .atk-add-after label { display: flex; align-items: center; gap: .3rem; font-size: .85rem; } .atk-add-after input { width: 6rem; }
 .atk-add-after label, .hot-card .atk-add-after label { flex-direction: row; }
+.src-head { margin: .5rem 0 .2rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.src-book { padding-left: .2rem; }

@@ -1,12 +1,12 @@
 import { classesOf } from './classes'
 import { homebrewEntries } from './homebrew'
-import { bookPrefix, isOff } from './loader'
+import { bookOffKey, bookPrefix, isOff } from './loader'
 import type { Character, Registry } from './types'
 
 // Where content comes from, and switching it on and off: all of a source, a kind of thing in it, or one thing.
 // Only what's off is kept, so anything added later is on unless its kind or its whole source is off.
 
-export interface SourceEntry { key: string; kind: string; name: string; /** a few words on what it is or where it's from */ note?: string; /** homebrew it can't be used without */ needs?: string[] }
+export interface SourceEntry { key: string; kind: string; name: string; /** a few words on what it is or where it's from */ note?: string; /** homebrew it can't be used without */ needs?: string[]; /** the homebrew book it's in */ book?: string }
 export interface Source { id: string; name: string; prefix: string; /** always on as a whole */ required?: boolean; /** listed under Homebrew rather than Sources */ homebrew: boolean; entries: SourceEntry[] }
 
 export const SOURCE_KINDS: [kind: string, name: string][] = [
@@ -26,7 +26,7 @@ const isAdded = (e: { source?: string }) => !!e.source?.startsWith('Homebrew')
 export function sourcesOf(reg: Registry, bundled: Registry): Source[] {
   const added: Source = { id: 'added', name: reg.campaign ? `Homebrew in ${reg.campaign.name}` : 'Added homebrew', prefix: '', homebrew: true, entries: homebrewEntries(reg.local ?? []).map((e) => {
     const target = e.key.startsWith(`${e.kind}:patch-`) ? collOf(reg, e.kind)[e.key.slice(e.kind.length + 7)] : undefined
-    return { key: e.key, kind: e.kind, name: target ? `Changes to ${target.name}` : e.name, note: e.file, ...(e.needs ? { needs: e.needs } : {}) }
+    return { key: e.key, kind: e.kind, name: target ? `Changes to ${target.name}` : e.name, note: e.file, ...(e.needs ? { needs: e.needs } : {}), ...(e.book && e.kind !== 'book' ? { book: e.book } : {}) }
   }) }
   const books = new Map<string, Source>()
   for (const kind of Object.keys(COLL)) for (const [id, e] of Object.entries(collOf(bundled, kind))) {
@@ -43,12 +43,14 @@ export function sourcesOf(reg: Registry, bundled: Registry): Source[] {
 export const withoutRequired = (off: string[], sources: Source[]) => off.filter((k) => !sources.some((s) => s.required && k === `${s.prefix}*`))
 
 export type Shown = 'on' | 'off' | 'part'
-export const entryOn = (off: string[], s: Source, e: SourceEntry) => !isOff(new Set(off), s.prefix, e.key)
+/** Off by itself, its kind, its source, or its homebrew book. */
+const offNow = (off: ReadonlySet<string>, s: Source, e: SourceEntry) => isOff(off, s.prefix, e.key) || (!!e.book && off.has(bookOffKey(e.book)))
+export const entryOn = (off: string[], s: Source, e: SourceEntry) => !offNow(new Set(off), s, e)
 /** Whether all, some or none of these are on. With nothing in it, a source shows its own switch. */
 export function shown(off: string[], s: Source, entries = s.entries): Shown {
   const set = new Set(off)
   if (!entries.length) return set.has(`${s.prefix}*`) ? 'off' : 'on'
-  const n = entries.filter((e) => !isOff(set, s.prefix, e.key)).length
+  const n = entries.filter((e) => !offNow(set, s, e)).length
   return n === 0 ? 'off' : n === entries.length ? 'on' : 'part'
 }
 
@@ -73,10 +75,28 @@ function openSource(off: Set<string>, s: Source, kind: string): boolean {
   return true
 }
 
+/** With its book off, switching on part of it leaves the rest of the book off. */
+function openBooks(off: Set<string>, s: Source, keep: (e: SourceEntry) => boolean) {
+  for (const book of new Set(s.entries.filter((e) => keep(e) && e.book && off.has(bookOffKey(e.book))).map((e) => e.book!))) {
+    off.delete(bookOffKey(book))
+    for (const x of s.entries) if (x.book === book && !keep(x)) off.add(s.prefix + x.key)
+  }
+}
+
+/** A homebrew book as a whole. Switched back on, all of it is on. */
+export function setBook(off: string[], s: Source, book: string, on: boolean): string[] {
+  if (!on) return [...new Set([...off, bookOffKey(book)])]
+  const mine = new Set(s.entries.filter((e) => e.book === book).map((e) => s.prefix + e.key))
+  return off.filter((k) => k !== bookOffKey(book) && !mine.has(k))
+}
+/** The homebrew books, with what's in each. */
+export const booksIn = (s: Source) => [...new Set(s.entries.flatMap((e) => (e.book ? [e.book] : [])))].sort().map((book) => ({ book, entries: s.entries.filter((e) => e.book === book) }))
+
 export function setKind(off: string[], s: Source, kind: string, on: boolean): string[] {
   const next = new Set(off), entries = ofKind(s, kind)
   if (!on) return [...next.add(s.prefix + kind)]
   openSource(next, s, kind)
+  openBooks(next, s, (e) => e.kind === kind)
   next.delete(s.prefix + kind)
   if (shown([...next], s, entries) === 'off') for (const e of entries) next.delete(s.prefix + e.key)
   return [...next]
@@ -86,10 +106,11 @@ export function setKind(off: string[], s: Source, kind: string, on: boolean): st
 export function setEntry(off: string[], s: Source, e: SourceEntry, on: boolean, seen = new Set<string>()): string[] {
   if (on && !seen.has(e.key)) {
     seen.add(e.key)
-    for (const k of e.needs ?? []) { const n = s.entries.find((x) => x.key === k); if (n && isOff(new Set(off), s.prefix, n.key)) off = setEntry(off, s, n, true, seen) }
+    for (const k of e.needs ?? []) { const n = s.entries.find((x) => x.key === k); if (n && offNow(new Set(off), s, n)) off = setEntry(off, s, n, true, seen) }
   }
   const next = new Set(off)
   if (!on) return [...next.add(s.prefix + e.key)]
+  openBooks(next, s, (x) => x.key === e.key)
   const opened = openSource(next, s, e.kind)
   if (next.delete(s.prefix + e.kind) || opened) for (const x of ofKind(s, e.kind)) next.add(s.prefix + x.key)
   next.delete(s.prefix + e.key)

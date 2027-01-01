@@ -99,7 +99,7 @@
 ## Homebrew editor
 
 - Each tile on Create opens a small menu under the tiles: start from scratch, or from a copy of something of that kind (found by typing), with its name, version and book. Kinds written in YAML start from their template, or the copy written out as YAML.
-- Homebrew books gather homebrew together. My homebrew lists each book with what's in it, then what's in no book; each thing has a menu for its book, and a book can be downloaded as one file. Renaming a book moves what was in it. A book is for sorting and sharing: it isn't switched on and off as a whole. **Not confirmed**
+- Homebrew books gather homebrew together. My homebrew lists each book with what's in it, then what's in no book; each thing has a menu for its book, and a book can be downloaded as one file. Renaming a book moves what was in it. Each homebrew book of yours has a switch of its own in the rules' Homebrew card and its menu, kept as `book:<name>` in `homebrewOff`, so what's added to it later is off too. Switching one thing or category in it back on leaves the rest of the book off; switching the book back on turns all of it on. The book itself stays, so its name is still known.
 - Every piece of homebrew can have a version, shown in My homebrew.
 
 - The description box has the journal's kinds of formatting, written as tags so they're saved with the text: bold (`**`), `[i]`, `[u]`, `[strike]`, `[color=#hex]`, `[big]`, `[small]`, headings (`### `), bulleted (`• `) and numbered (`1. `) lists, a line across (`---`, drawn like the line under a feat's prerequisite), `[spoiler]` (hidden until clicked) and `[link=https://…]`. Only web links are made links. Fonts and pictures are left out. **Not confirmed.**

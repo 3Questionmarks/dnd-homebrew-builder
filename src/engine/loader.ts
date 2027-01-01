@@ -83,6 +83,8 @@ export function entryKey(d: Record<string, unknown>): string | undefined {
 // What's switched off is kept as a list: "*" for all of a source, a kind ("feat") or one entry ("feat:lucky").
 // A book's have the book in front.
 export const bookPrefix = (book: string) => `@${book}/`
+/** A homebrew book switched off as a whole: everything of yours in it, added to it later too. */
+export const bookOffKey = (book: string) => `book:${book}`
 export const isOff = (off: ReadonlySet<string>, prefix: string, key: string) =>
   off.has(`${prefix}*`) || off.has(prefix + key.slice(0, key.indexOf(':'))) || off.has(prefix + key)
 
@@ -137,7 +139,7 @@ export function buildRegistry(local: LocalFile[] = [], sourcesOff: string[] = []
         reg.errors.push({ file: src.file, message: 'Unknown content kind. Add `kind: class|subclass|species|background|feat|option|item|spell|creature|rules`.' })
         continue
       }
-      const key = src.origin === 'local' ? entryKey({ ...d, kind }) : undefined, isLocalOff = !!key && isOff(off, '', key)
+      const key = src.origin === 'local' ? entryKey({ ...d, kind }) : undefined, isLocalOff = !!key && (isOff(off, '', key) || (typeof d.book === 'string' && off.has(bookOffKey(d.book))))
       if (isLocalOff && (kind === 'rules' || d.patch)) continue
       if (kind === 'rules') {
         mergeRules(reg.rules, d as Partial<RulesDef>)
