@@ -300,8 +300,8 @@ export function optionsFor(choice: Choice, reg: Registry): ChoiceOption[] {
     case 'abilities':
       if (choice.spellAbility) return reg.rules.abilities.filter((a) => keep(a.id)).map((a) => ({ id: a.id, name: a.name, effects: [{ spellAbility: a.id }] }))
       return reg.rules.abilities.filter((a) => keep(a.id)).map((a) => ({
-        id: a.id, name: `${a.name} +${choice.amount ?? 1}`,
-        description: `Increase your ${a.name} score by ${choice.amount ?? 1}.`,
+        id: a.id, name: `${a.name} ${(choice.shownAmount ?? choice.amount ?? 1) < 0 ? '−' : '+'}${Math.abs(choice.shownAmount ?? choice.amount ?? 1)}`,
+        description: `${(choice.shownAmount ?? choice.amount ?? 1) < 0 ? 'Decrease' : 'Increase'} your ${a.name} score by ${Math.abs(choice.shownAmount ?? choice.amount ?? 1)}.`,
         effects: [{ add: { [`score.${a.id}`]: choice.amount ?? 1 } }],
       }))
     case 'languages':

@@ -11,6 +11,8 @@ import { replacesCore } from '../homebrewKinds'
 import { RichCtx, RichDoc } from '../RichText'
 import { Actions } from './Actions'
 import { ItemSearch } from './ItemSearch'
+import { AbilityWays } from './AbilityWays'
+import { waysText } from '../../engine/brew/abilities'
 import { ModTable, Options } from './Mods'
 import { SpellGrants } from './SpellGrants'
 import { NeedsField } from './Needs'
@@ -65,9 +67,8 @@ export function BackgroundEditor({ reg, start, others, fileName, onSave, onCance
           <Chips label="Abilities it raises" value={f.abilities} options={abilities.map((a): [string, string] => [a.id, a.name])} onChange={(v) => up({ abilities: abilities.map((a) => a.id).filter((a) => v.includes(a)) })} />
           {f.abilities.length > 0 && f.abilities.length !== 3 && <small className="brew-warn">A background normally has three.</small>}
         </> : <>
-          <ModTable mods={f.abilityGives.mods} onChange={(mods) => up({ abilityGives: { ...f.abilityGives, mods } })} reg={view.r} />
-          <Options groups={f.abilityGives.groups} onChange={(groups) => up({ abilityGives: { ...f.abilityGives, groups } })} reg={view.r} />
-          <Field label="Description" wide><input value={f.abilityText} placeholder="+1 Strength, and +1 to one other score" onChange={(e) => up({ abilityText: e.target.value })} /></Field>
+          <AbilityWays ways={f.abilityWays} onChange={(abilityWays) => up({ abilityWays })} reg={view.r} />
+          <Field label="Description" wide><input value={f.abilityText} placeholder={waysText(f.abilityWays.filter((w) => w.length), view.r) || 'Made from the above'} onChange={(e) => up({ abilityText: e.target.value })} /></Field>
         </>}
       </Section>
 
@@ -126,7 +127,7 @@ export function BackgroundEditor({ reg, start, others, fileName, onSave, onCance
         <h3>{view.def.name}</h3>
         {view.def.description && <div className="entry-desc"><RichDoc text={view.def.description} /></div>}
         {view.def.features.map((x, i) => <p key={i}><strong>{x.name}:</strong> <RichDoc text={x.description ?? ''} /></p>)}
-        {view.def.startingEquipment?.length ? <p><strong>Equipment:</strong> {view.def.startingEquipment.map((o) => `(${o.label}) ${[...(o.items ?? []).map((x) => (typeof x === 'string' ? x : x.item)), o.gold ? `${o.gold} GP` : ''].filter(Boolean).join(', ')}`).join('; or ')}</p> : null}
+        {view.def.startingEquipment?.length ? <p><strong>Equipment:</strong> {view.def.startingEquipment.map((o) => `${view.def!.startingEquipment!.length > 1 ? `(${o.label}) ` : ""}${[...(o.items ?? []).map((x) => (typeof x === 'string' ? x : x.item)), o.gold ? `${o.gold} GP` : ''].filter(Boolean).join(', ')}`).join('; or ')}</p> : null}
       </RichCtx.Provider> : <span className="muted">Give it a name</span>}</div>
       {view.errors.map((e, i) => <p key={i} className="brew-err">{e.message}</p>)}
       <details className="brew-more"><summary>As YAML</summary><pre className="brew-yaml">{text}</pre></details>

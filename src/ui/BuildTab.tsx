@@ -984,7 +984,10 @@ function Choosing(props: TabProps & { ch: ResolvedChoice }) {
     .filter((e) => !e.key || !(e.key === ch.key || e.key.startsWith(`${ch.key}/`)))
     .flatMap((e) => e.effect[grantKind] ?? []))
   const profPrefix = ch.choice.from === 'skills' ? 'skill.' : ch.choice.from === 'languages' ? 'language.' : null
-  const alreadyHave = (o: ChoiceOption) => !!profPrefix && haveElsewhere.has(`${profPrefix}${o.id}`)
+  // an ability raised (or lowered) by one choice can't be the one another choice beside it changes: "+2 to one, +1 to a different one"
+  const parent = ch.key.slice(0, ch.key.lastIndexOf('/')), scores = ch.choice.from === 'abilities' && !ch.choice.spellAbility
+  const bySibling = new Set(scores ? comp.choices.filter((x) => x.key !== ch.key && x.key.slice(0, x.key.lastIndexOf('/')) === parent && x.choice.from === 'abilities' && !x.choice.spellAbility).flatMap((x) => x.selected) : [])
+  const alreadyHave = (o: ChoiceOption) => (!!profPrefix && haveElsewhere.has(`${profPrefix}${o.id}`)) || bySibling.has(o.id ?? '')
   const optionDesc = (o: ChoiceOption) => o.description ?? (o.feat ? reg.feats[o.feat]?.description : undefined)
   const optionGrants = (o: ChoiceOption) => {
     // the description already explains the option; only describe mechanics when there isn't one
@@ -1063,7 +1066,7 @@ function Choosing(props: TabProps & { ch: ResolvedChoice }) {
           return compact ? (
             <button key={o.id} className={`opt-chip ${on ? 'on' : ''} ${alreadyHave(o) && !on ? 'have' : ''}`}
               disabled={full || (alreadyHave(o) && !on)}
-              title={alreadyHave(o) && !on ? `You already have ${grantKind === 'expertise' ? 'expertise' : 'proficiency'} in ${o.name}` : desc}
+              title={alreadyHave(o) && !on ? (bySibling.has(o.id ?? '') ? 'Already changed by another choice here' : `You already have ${grantKind === 'expertise' ? 'expertise' : 'proficiency'} in ${o.name}`) : desc}
               onClick={() => toggle(o.id!)}>
               {o.name}{count > 1 && ` ×${count}`}{alreadyHave(o) && !on && <span className="have-mark"> ✓</span>}
             </button>
