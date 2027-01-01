@@ -307,9 +307,8 @@ export function HomebrewTab({ reg, files, setFiles, part }: {
           <Link to={['rules', 'homebrew']} className="button-like">Read them under Rules</Link>
         </section>
         <section className="card hb-tile">
-          <Link to={['homebrew', 'new']} className="hb-tile-head"><Icon name="roleQuill" /><span><strong>Create new</strong><small>Feats and tooltips with a form, the rest in YAML</small></span></Link>
+          <Link to={['homebrew', 'new']} className="hb-tile-head"><Icon name="roleQuill" /><span><strong>Create new</strong><small>Pick what to make: from scratch or from a copy</small></span></Link>
           <div className="hb-kinds">{TILES.map(([kind, icon, visual]) => <button key={kind} type="button" title={visual ? `New ${tileName(kind).toLowerCase()}` : `New ${tileName(kind).toLowerCase()}, in YAML`} onClick={() => { setStarting(kind); kept.starting = kind; go('homebrew', 'new') }}><Icon name={icon} /><small>{tileName(kind)}</small></button>)}</div>
-          <Link to={['homebrew', 'new']} className="button-like">More ways to start</Link>
         </section>
       </div>
       <section className="card hb-share">
