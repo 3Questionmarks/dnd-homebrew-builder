@@ -22,6 +22,12 @@ describe('spell writing', () => {
     const b = drawRune({ level: 3, school: 'evocation', damageType: 'lightning', area: '100-foot Line', range: 'Self' }, RUNE_DEFAULT)
     expect(a.lines.map((l) => l.d).join()).not.toBe(b.lines.map((l) => l.d).join())
   })
+  it('puts points where a custom layout says, kept inside the box', () => {
+    const mine = runePoints('circle').map(([x, y]) => [x * 0.5, y] as [number, number])
+    expect(runePoints('custom', 11, mine)).toEqual(mine)
+    expect(runePoints('custom', 11, [[2, 0], ...mine.slice(1)])[0]).toEqual([1, 0])
+    expect(runePoints('custom', 11, mine.slice(3))).toEqual(runePoints('circle'))
+  })
   it('fits every layout into -1…1', () => {
     for (const t of RUNE_TEMPLATES) for (const [x, y] of runePoints(t.style.base)) { expect(Math.abs(x)).toBeLessThanOrEqual(1.0001); expect(Math.abs(y)).toBeLessThanOrEqual(1.0001) }
   })

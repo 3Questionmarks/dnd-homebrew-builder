@@ -1,4 +1,5 @@
-import { RUNE_PART_NAMES, RUNE_PARTS, RUNE_TEMPLATES, type RuneStyle } from '../../engine/runes'
+import { RUNE_N, RUNE_PART_NAMES, RUNE_PARTS, RUNE_TEMPLATES, runePoints, type RuneStyle } from '../../engine/runes'
+import { PointEditor } from './RunePoints'
 import type { SpellDef } from '../../engine/types'
 import { ColorInput } from '../ColorInput'
 import { SpellRune } from './SpellMark'
@@ -12,7 +13,7 @@ const SAMPLES: SpellDef[] = [
   { id: 'cure_wounds', name: 'Cure Wounds', level: 1, school: 'abjuration', range: 'Touch' },
   { id: 'lightning_bolt', name: 'Lightning Bolt', level: 3, school: 'evocation', range: 'Self', area: '100-foot Line', types: ['lightning'] },
 ] as unknown as SpellDef[]
-const BASES: [RuneStyle['base'], string][] = [['circle', 'Circle'], ['semicircle', 'Half circle'], ['quarter', 'Quarter circle'], ['chalice', 'Curve'], ['spiral', 'Spiral']]
+const BASES: [RuneStyle['base'], string][] = [['circle', 'Circle'], ['semicircle', 'Half circle'], ['quarter', 'Quarter circle'], ['chalice', 'Curve'], ['spiral', 'Spiral'], ['custom', 'Custom']]
 const COLOURS: [RuneStyle['colour'], string][] = [['spell', "The spell's colour"], ['parts', 'A colour for each part'], ['one', 'One colour']]
 
 /** Spell writing in the display settings: on for every spell or not, a template, and how it's drawn. */
@@ -30,10 +31,11 @@ export function RuneSettings({ on, style, onChange }: { on: boolean; style: Rune
     </div>
     <div className="rune-samples">{SAMPLES.map((d) => <figure key={d.id}><SpellRune def={d} style={style} className="rune-big" /><figcaption>{d.name}</figcaption></figure>)}</div>
     <div className="setting-row"><strong>Templates</strong>
-      <div className="rune-templates">{RUNE_TEMPLATES.map((t) => <button key={t.id} className={same(t.style) ? 'on' : ''} aria-pressed={same(t.style)} onClick={() => onChange({ runeStyle: { ...t.style, color: style.color } })}>
+      <div className="rune-templates">{RUNE_TEMPLATES.map((t) => <button key={t.id} className={same(t.style) ? 'on' : ''} aria-pressed={same(t.style)} onClick={() => onChange({ runeStyle: { ...t.style, color: style.color, partColors: style.partColors, dotColor: style.dotColor, points: style.points } })}>
         <SpellRune def={SAMPLES[1]} style={t.style} /><span>{t.name}</span></button>)}</div>
     </div>
-    <div className="setting-row"><strong>Layout</strong>{seg(style.base, BASES, (base) => set({ base }), 'Layout')}</div>
+    <div className="setting-row"><strong>Layout</strong>{seg(style.base, BASES, (base) => set(base === 'custom' ? { base, points: style.points?.length === RUNE_N ? style.points : runePoints(style.base) } : { base }), 'Layout')}</div>
+    {style.base === 'custom' && <PointEditor style={style} onChange={(points) => set({ points })} />}
     <div className="setting-row"><strong>Lines</strong>
       <div className="row tight">
         <input type="range" min={0} max={1} step={0.05} value={style.curve} onChange={(e) => set({ curve: +e.target.value })} aria-label="How much lines curve" />
@@ -47,8 +49,15 @@ export function RuneSettings({ on, style, onChange }: { on: boolean; style: Rune
         {style.colour === 'one' && <ColorInput value={style.color ?? '#c8a2ff'} onChange={(color) => set({ color })} aria-label="Spell writing colour" />}
       </div>
     </div>
-    {style.colour === 'parts' && <div className="rune-key">{RUNE_PART_NAMES.map((n, i) => <span key={n}><i style={{ background: RUNE_PARTS[i] }} />{n}</span>)}</div>}
-    <div className="setting-row"><strong>Points</strong><button className={`switch ${style.dots ? 'on' : ''}`} aria-pressed={style.dots} aria-label="Points" onClick={() => set({ dots: !style.dots })}><span /></button></div>
+    {style.colour === 'parts' && <div className="rune-key">{RUNE_PART_NAMES.map((n, i) => <label key={n}><ColorInput value={style.partColors?.[i] || RUNE_PARTS[i]} onChange={(c) => set({ partColors: RUNE_PARTS.map((d, j) => (j === i ? c : style.partColors?.[j] || d)) })} aria-label={`${n} colour`} />{n}</label>)}
+      {style.partColors && <button className="linkish small" onClick={() => set({ partColors: undefined })}>Reset</button>}</div>}
+    <div className="setting-row"><strong>Points</strong>
+      <div className="row tight">
+        {style.dots && seg(style.dotColor ? 'own' : 'line', [['line', 'Line colour'], ['own', 'Own colour']] as const, (v) => set({ dotColor: v === 'own' ? style.dotColor ?? '#e6b84a' : undefined }), 'Point colour')}
+        {style.dots && style.dotColor && <ColorInput value={style.dotColor} onChange={(dotColor) => set({ dotColor })} aria-label="Point colour" />}
+        <button className={`switch ${style.dots ? 'on' : ''}`} aria-pressed={style.dots} aria-label="Points" onClick={() => set({ dots: !style.dots })}><span /></button>
+      </div>
+    </div>
     <div className="setting-row"><strong>Guide lines</strong><button className={`switch ${style.guides ? 'on' : ''}`} aria-pressed={style.guides} aria-label="Guide lines" onClick={() => set({ guides: !style.guides })}><span /></button></div>
   </section>
 }

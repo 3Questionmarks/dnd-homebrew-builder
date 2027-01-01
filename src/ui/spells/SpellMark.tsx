@@ -12,8 +12,8 @@ export function SpellRune({ def, tint, style, className = 'icon' }: { def: Spell
   const colour = st.colour === 'one' ? st.color ?? 'currentColor' : tint ?? spellTint(def)
   return <svg className={`${className} rune`} viewBox="-1.18 -1.18 2.36 2.36" aria-hidden="true" style={{ color: colour }}>
     {d.guides.length > 0 && <g className="rune-guides">{d.guides.map((g, i) => <path key={i} d={g} />)}</g>}
-    <g className="rune-lines" style={{ strokeWidth: st.width }}>{d.lines.map((l, i) => <path key={i} d={l.d} style={st.colour === 'parts' ? { stroke: RUNE_PARTS[l.part] } : undefined} />)}</g>
-    {st.dots && <g className="rune-dots">{d.points.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i ? 0.045 : 0.075} className={i ? '' : 'first'} />)}</g>}
+    <g className="rune-lines" style={{ strokeWidth: st.width }}>{d.lines.map((l, i) => <path key={i} d={l.d} style={st.colour === 'parts' ? { stroke: st.partColors?.[l.part] || RUNE_PARTS[l.part] } : undefined} />)}</g>
+    {st.dots && <g className="rune-dots" style={st.dotColor ? { color: st.dotColor } : undefined}>{d.points.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i ? 0.045 : 0.075} className={i ? '' : 'first'} />)}</g>}
   </svg>
 }
 
