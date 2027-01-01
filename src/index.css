@@ -3597,9 +3597,8 @@ h5.brew-sub { margin: .4rem 0 0; font-size: .85rem; color: var(--muted); font-we
 .brew-needs .chip.auto { border-style: dashed; cursor: default; }
 .item-search { display: grid; gap: .3rem; }
 .item-search .item-row input[type=number] { width: 4.5rem; }
-.item-found { list-style: none; margin: 0; padding: .2rem; border: 1px solid var(--line); border-radius: 8px; max-height: 16rem; overflow-y: auto; }
-.item-found button { width: 100%; text-align: left; background: none; border: 0; padding: .3rem .5rem; }
-.item-found button:hover { background: var(--hover, rgba(255,255,255,.06)); }
+.item-browse { border: 1px solid var(--line); border-radius: 8px; padding: .6rem; max-height: 34rem; overflow-y: auto; }
 .ways { display: grid; gap: .5rem; }
 .ways-rule input[type=number] { width: 4.5rem; }
 .pick-row input[type=number] { width: 4.5rem; }
+.filter-price { display: flex; align-items: center; gap: .4rem; } .filter-price input { width: 6rem; }

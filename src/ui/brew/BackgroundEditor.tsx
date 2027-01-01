@@ -98,7 +98,7 @@ export function BackgroundEditor({ reg, start, others, fileName, onSave, onCance
             <div className="brew-row"><strong>{String.fromCharCode(65 + i)}</strong>
               <Field label="GP"><input type="number" min={0} value={o.gold} onChange={(e) => setEq(i, { ...o, gold: Math.max(0, +e.target.value || 0) })} /></Field>
               <button type="button" className="linkish danger" aria-label={`Remove option ${String.fromCharCode(65 + i)}`} title="Remove" onClick={() => up({ equipment: f.equipment.filter((_, j) => j !== i) })}>✕</button></div>
-            <ItemSearch label={`Items in option ${String.fromCharCode(65 + i)}`} items={o.items} onChange={(items) => setEq(i, { ...o, items })} reg={view.r} />
+            <ItemSearch label={`Add items to ${String.fromCharCode(65 + i)}`} items={o.items} onChange={(items) => setEq(i, { ...o, items })} reg={view.r} />
           </div>)}
           <button type="button" onClick={() => up({ equipment: [...f.equipment, { items: [], gold: 0 }] })}>+ Add an option</button></>}
       </Section>

@@ -58,6 +58,7 @@
 ## Buying and selling
 - Bartering (rule `sellAdjust`) uses the vendor's attitude and passive Persuasion, for buying and selling, and can be off for one shop visit, which is remembered in that browser. `src/engine/barter.ts`.
 - Not confirmed: a neutral vendor charges list price; the lowest buying price is 75%.
+- The item list's price filter goes by the listed `cost` in GP. With either end set, items without a listed price (most magic items) are hidden.
 
 ## Weight
 - Every weight shows in the player's unit, also inside formulas. They're saved in pounds: use `comp.units` (`weight`, `weightNum`, `toLb`), and give weight options `unit: lb`.
