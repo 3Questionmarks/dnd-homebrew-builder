@@ -9,7 +9,9 @@ import { DAMAGE_TYPES } from './dice'
 /** How the symbols are drawn: a settings choice, with templates (`RUNE_TEMPLATES`). */
 export interface RuneStyle {
   /** the shape the points sit on */
-  base: 'circle' | 'semicircle' | 'quarter' | 'chalice' | 'spiral'
+  base: 'circle' | 'semicircle' | 'quarter' | 'chalice' | 'spiral' | 'custom'
+  /** with a custom layout: where each point is, first to last, in -1…1 */
+  points?: [number, number][]
   /** 0 straight lines, up to 1 half circles */
   curve: number
   /** curves bow towards the middle or away from it */
@@ -17,6 +19,10 @@ export interface RuneStyle {
   /** the spell's own colour, a colour for each part, or one colour */
   colour: 'spell' | 'parts' | 'one'
   color?: string
+  /** each part's own colour, in place of `RUNE_PARTS` */
+  partColors?: string[]
+  /** the points' colour, instead of the lines' */
+  dotColor?: string
   /** faint lines joining every point, and the points themselves */
   guides: boolean
   dots: boolean
@@ -74,7 +80,8 @@ export function runeParts(s: RuneSpell): number[] {
 }
 
 /** The points of a shape, from the first (top right) on round, fitted into -1…1. */
-export function runePoints(base: RuneStyle['base'], n = RUNE_N): [number, number][] {
+export function runePoints(base: RuneStyle['base'], n = RUNE_N, custom?: [number, number][]): [number, number][] {
+  if (base === 'custom') return custom?.length === n ? custom.map(([x, y]) => [Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y))]) : runePoints('circle', n)
   const deg = Math.PI / 180
   const raw: [number, number][] = Array.from({ length: n }, (_, j) => {
     const t = j / (n - 1)
@@ -105,7 +112,7 @@ export function runeLine(p: [number, number], q: [number, number], curve: number
 export interface RuneDrawing { points: [number, number][]; lines: { part: number; d: string }[]; guides: string[] }
 /** Everything a symbol draws, in -1…1. */
 export function drawRune(s: RuneSpell, style: RuneStyle): RuneDrawing {
-  const n = RUNE_N, pts = runePoints(style.base, n), nums = list()
+  const n = RUNE_N, pts = runePoints(style.base, n, style.points), nums = list()
   const lines = runeParts(s).flatMap((at, i) => {
     const v = nums[Math.min(at, nums.length - 1)], k = i + 1
     return Array.from({ length: n }, (_, j) => ((v >> (n - 1 - j)) & 1 ? { part: i, d: runeLine(pts[j], pts[(j + k) % n], style.curve, style.bow) } : null)).filter((x): x is { part: number; d: string } => !!x)

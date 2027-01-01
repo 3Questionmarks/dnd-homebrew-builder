@@ -3680,3 +3680,17 @@ svg.rune-big { width: 4.4rem; height: 4.4rem; }
 .rune-key { display: flex; flex-wrap: wrap; gap: .7rem; font-size: .8rem; margin: -.2rem 0 .3rem; justify-content: flex-end; }
 .rune-key i { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .3rem; vertical-align: -.05rem; }
 svg.icon.rune .rune-guides path { opacity: .08; }
+.rune-key label { display: inline-flex; align-items: center; gap: .3rem; }
+.rune-key input[type=color] { width: 1.6rem; height: 1.3rem; padding: 0; }
+.rune-points { display: flex; gap: 1rem; align-items: flex-start; margin: .2rem 0 .6rem; justify-content: flex-end; }
+.rune-points-pad { position: relative; width: 15rem; height: 15rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--bg); }
+.rune-points-pad svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rune-points-handles { touch-action: none; }
+.rune-handle { cursor: grab; } .rune-handle.on { cursor: grabbing; }
+.rune-handle circle { fill: var(--panel); stroke: var(--accent); stroke-width: 1.5px; vector-effect: non-scaling-stroke; opacity: .85; }
+.rune-handle.on circle, .rune-handle:hover circle { fill: var(--accent); }
+.rune-handle text { font-size: .1px; text-anchor: middle; fill: var(--text); pointer-events: none; user-select: none; }
+.rune-grid line { stroke: var(--muted); stroke-width: .5px; vector-effect: non-scaling-stroke; opacity: .2; }
+.rune-points-side { display: flex; flex-direction: column; gap: .4rem; }
+.seg.vertical { flex-direction: column; }
+.hot-card > header .hot-card-pic { display: inline-flex; flex: none; } .hot-card > header .hot-card-pic svg { width: 1.6rem; height: 1.6rem; }
