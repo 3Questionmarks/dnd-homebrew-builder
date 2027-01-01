@@ -16,6 +16,8 @@ export function useDrag(done: (d: Drag, out: boolean) => void) {
   const [drag, setDrag] = useState<Drag | null>(null), moved = useRef(false)
   const start = (cell: Cell, from?: Spot) => (e: ReactPointerEvent<HTMLElement>) => {
     if (e.button) return
+    // not a text selection, or the browser's own drag or scroll
+    if (e.pointerType === 'mouse') e.preventDefault()
     const doc = e.currentTarget.ownerDocument, view = doc.defaultView!, x0 = e.clientX, y0 = e.clientY
     let now: Drag | null = null, timer = 0
     moved.current = false

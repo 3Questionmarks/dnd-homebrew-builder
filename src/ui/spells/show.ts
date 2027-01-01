@@ -3,7 +3,7 @@ import { DAMAGE_TYPES, FOR_HALF, splitTyped, untyped } from '../../engine/dice'
 import { timeName, type CastRolls, type MySpell, type Rolls } from '../../engine/spells'
 import type { Found } from '../../engine/spellFilter'
 import type { Registry, SpellDef } from '../../engine/types'
-import type { IconName } from '../Icon'
+import { iconPath, type IconName } from '../Icon'
 
 // How a spell is shown, wherever it is: in the Spells tab, on the hotbar and in its panel.
 
@@ -17,6 +17,7 @@ export function spellType(d: SpellDef): string | undefined {
 }
 /** Healing, the damage it does, or its school. */
 export function spellIcon(d: SpellDef): IconName {
+  if (d.icon && iconPath(d.icon)) return d.icon as IconName
   if (d.heal) return 'spHeal'
   const type = spellType(d)
   return (type && TYPES[type]) || SCHOOLS[d.school ?? ''] || 'effect'

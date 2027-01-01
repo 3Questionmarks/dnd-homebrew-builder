@@ -10,6 +10,7 @@ export const TINTS = { attack: of('ic-attack'), common: of('ic-common'), class: 
 
 /** Healing, the damage it does, or its school, as its icon shows. */
 export function spellTint(d: SpellDef): string {
+  if (d.tint) return d.tint
   const type = spellType(d)
   return d.heal ? TINTS.heal : type ? `var(--dmg-${type})` : d.school && spellIcon(d) !== 'effect' ? of(`sch-${d.school}`) : TINTS.spell
 }

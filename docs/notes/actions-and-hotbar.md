@@ -10,6 +10,8 @@
 - It can replace the sheet's own actions (`hotbarOnly`, off by default), and pop out to another window (`src/popout.ts`). Browsers allow one always-in-front window per tab, so opening a second closes the first. Its title strip and background can't be removed by a site.
 - The panels it opens (Active spells, Extras, Form) move by their title bar and change size from their corner (`src/ui/hotbar/Float.tsx`). Where they are and their size are kept in this browser (`panels` in the hotbar's settings), not online; ⟲ puts one back. The empty space around the hotbar and its panels lets clicks through to the sheet.
 - Using something asks first, with a setting to skip that.
+- What a square opens is a menu over the page, the same size as the Spells tab's, not a small card by the bar. The bar stays above it and can be used: clicking another square opens that instead, and clicking the page around it closes it. In a popped-out bar it stays beside the bar.
+- Dragging from the book: a press on an entry or a square is never a text selection or the browser's own drag.
 - Not confirmed: on by default but folded to a small tab; hidden on phone-sized screens; folders one level deep.
 
 ## Taking actions

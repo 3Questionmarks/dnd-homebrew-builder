@@ -1,4 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { ColorInput } from '../ColorInput'
+import { Icon, type IconName } from '../Icon'
+import { ICON_CREDITS } from '../iconCredits'
+import { shownColour, spellTint } from '../iconTint'
 import { DAMAGE_TYPES, untyped } from '../../engine/dice'
 import { changeBook, changeOwn, kindOf, rollsAt, spellsOf, type MySpell } from '../../engine/spells'
 import type { SpellEdit } from '../../engine/types'
@@ -10,7 +14,7 @@ import { inBody } from '../InBody'
 import { ItemText } from '../ItemText'
 import { Pips } from '../Pips'
 import { DamageOf, RichDoc, SourceSuffix } from '../RichText'
-import { abbrOf, capital, freeText, fromText, kindText, oneType, areaOf, rangeOf, timeOf } from './show'
+import { spellIcon, abbrOf, capital, freeText, fromText, kindText, oneType, areaOf, rangeOf, timeOf } from './show'
 import { AbilityOptions, MadeFields, num, OwnFields, words } from './SpellForm'
 
 export function useEscape(onClose: () => void) {
@@ -68,6 +72,7 @@ export function SpellPanel({ id, onClose, char, update, comp, reg }: TabProps & 
             {yesNo('concentration', 'Concentration')}{yesNo('ritual', 'Ritual')}
             <span className="wide">{word('note', 'Notes', '')}</span>
           </div>
+          <SpellLook def={def} edit={edit} mark={mark} set={setEdit} />
           {changed > 0 && <button className="mt" onClick={() => update((c) => changeBook(c, (b) => { const { [id]: _was, ...edits } = b.edits ?? {}; void _was; return { ...b, edits } }))}>Reset to default</button>}
         </details>
         {def.description && <div className="sd-rule"><DamageOf type={oneType(rolls)}><RichDoc text={def.description} /></DamageOf>{!own?.custom && <SourceSuffix book={def.book} page={def.page} link={def.link} />}</div>}
@@ -75,6 +80,20 @@ export function SpellPanel({ id, onClose, char, update, comp, reg }: TabProps & 
         {own && !own.given && <button className="mt danger" onClick={() => void remove()}>Remove spell</button>}
       </aside>
     </div>)
+}
+
+/** Its icon and colour, chosen from the icons the hotbar has. */
+function SpellLook({ def, edit, mark, set }: { def: MySpell['def']; edit: SpellEdit; mark: (k: keyof SpellEdit) => React.ReactNode; set: (p: Partial<SpellEdit>) => void }) {
+  const [find, setFind] = useState(''), q = find.trim().toLowerCase()
+  const own = { ...def, icon: undefined, tint: undefined }, all = (Object.keys(ICON_CREDITS) as IconName[]).filter((n) => !q || ICON_CREDITS[n].title.toLowerCase().includes(q))
+  return <div className="sp-look">
+    <div className="row tight"><span className="sp-look-now"><Icon name={spellIcon(def)} tint={spellTint(def)} /></span>
+      <label>Colour {mark('color')}<ColorInput value={edit.color ?? shownColour(spellTint(own))} onChange={(color) => set({ color })} aria-label="Icon colour" /></label>
+      {edit.color && <button className="small" onClick={() => set({ color: undefined })}>Its own colour</button>}
+      {edit.icon && <button className="small" onClick={() => set({ icon: undefined })}>Its own icon</button>}</div>
+    <label>Icon {mark('icon')}<input type="search" value={find} placeholder="Search icons" aria-label="Search icons" onChange={(e) => setFind(e.target.value)} /></label>
+    <div className="die-icons hot-icons">{all.map((n) => <button key={n} className={n === edit.icon ? 'on' : ''} aria-pressed={n === edit.icon} aria-label={ICON_CREDITS[n].title} title={ICON_CREDITS[n].title} onClick={() => set({ icon: n })}><Icon name={n} tint={spellTint(def)} /></button>)}</div>
+  </div>
 }
 
 /** Its facts, with its rolls. */
