@@ -658,12 +658,14 @@ function rollDice(expr: string) {
 /** What to look for to begin with. */
 export interface ItemStart { text?: string; type?: string; rarity?: string }
 /** The item list's search and filters (type, flags, rarity, source), over any list of items: the catalog or your own inventory. */
-export function useItemFilters(reg: Registry, comp: TabProps['comp'], allItems: ItemDef[], placeholder = 'Weapon, Longsword, Potion of Healing, finesse…', start: ItemStart = {}) {
+export function useItemFilters(reg: Registry, comp: TabProps['comp'] | undefined, allItems: ItemDef[], placeholder = 'Weapon, Longsword, Potion of Healing, finesse…', start: ItemStart = {}) {
   const [q, setQ] = useState(start.text ?? '')
   const [cats, setCats] = useState<Set<string>>(new Set(start.type ? [start.type] : []))
   const [flags, setFlags] = useState<Set<string>>(new Set())
   const [books, setBooks] = useState<Set<string>>(new Set())
   const [rarities, setRarities] = useState<Set<string>>(new Set(start.rarity ? [start.rarity] : []))
+  // a price range in GP: empty, no limit; with one set, items without a price aren't shown
+  const [minGp, setMinGp] = useState(''), [maxGp, setMaxGp] = useState('')
   const toggle = (set: Set<string>, setter: (s: Set<string>) => void, v: string) => {
     const n = new Set(set)
     if (n.has(v)) n.delete(v)
@@ -672,6 +674,7 @@ export function useItemFilters(reg: Registry, comp: TabProps['comp'], allItems: 
   }
   const itemBooks = [...new Set(allItems.map((i) => i.book ?? 'Core Rules'))].sort()
   const proficient = (it: ItemDef) => {
+    if (!comp) return true
     const p = comp.proficiencies
     if (it.type === 'weapon') return p.has(`weapon.${it.category}`) || weaponIds(it).some((id) => p.has(`weapon.${id}`))
     if (it.type === 'armor') return !!it.proficient || p.has(`armor.${it.armorType}`)
@@ -686,6 +689,12 @@ export function useItemFilters(reg: Registry, comp: TabProps['comp'], allItems: 
           : f === 'container' ? !!it.tags?.includes('container')
             : true
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+  const lo = minGp.trim() === '' ? undefined : +minGp * 100, hi = maxGp.trim() === '' ? undefined : +maxGp * 100
+  const inPrice = (i: ItemDef) => {
+    if (lo === undefined && hi === undefined) return true
+    const cp = priceCp(i)
+    return cp !== undefined && (lo === undefined || cp >= lo) && (hi === undefined || cp <= hi)
+  }
   const pass = (i: ItemDef) => {
     const hay = `${i.name} ${i.type} ${i.category ?? ''} ${raritiesOf(i).join(' ')} ${(i.tags ?? []).join(' ')} ${(i.properties ?? []).join(' ')} ${(i.variants ?? []).map((v) => v.name).join(' ')} ${(i.baseOptions ?? []).map((b) => reg.items[b]?.name).join(' ')}`.toLowerCase()
     return words.every((w) => hay.includes(w))
@@ -693,9 +702,10 @@ export function useItemFilters(reg: Registry, comp: TabProps['comp'], allItems: 
       && [...flags].every((f) => passFlag(i, f))
       && (books.size === 0 || books.has(i.book ?? 'Core Rules'))
       && (rarities.size === 0 || raritiesOf(i).some((x) => rarities.has(x)))
+      && inPrice(i)
   }
   const shown = allItems.filter(pass).length
-  const filtersOn = !!q || cats.size + flags.size + books.size + rarities.size > 0
+  const filtersOn = !!q || !!minGp || !!maxGp || cats.size + flags.size + books.size + rarities.size > 0
   const ui = (
         <div className="item-filters">
           <input className="item-search" type="search" placeholder={placeholder} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -707,7 +717,7 @@ export function useItemFilters(reg: Registry, comp: TabProps['comp'], allItems: 
             })}
           </div>
           <div className="filter-flags">
-            {FLAGS.map(([id, label, tip]) => (
+            {FLAGS.filter(([id]) => comp || id !== 'proficient').map(([id, label, tip]) => (
               <button key={id} title={tip} className={`flag ${flags.has(id) ? 'on' : ''}`} onClick={() => toggle(flags, setFlags, id)}>
                 <span className="box" />{label}
               </button>
@@ -719,6 +729,13 @@ export function useItemFilters(reg: Registry, comp: TabProps['comp'], allItems: 
               const n = allItems.filter((i) => i.rarity?.toLowerCase() === r).length
               return <button key={r} className={`chip rar-chip ${rarityClass(r)} ${rarities.has(r) ? 'on' : ''}`} disabled={n === 0} onClick={() => toggle(rarities, setRarities, r)}>{r}{n ? <small> {n}</small> : null}</button>
             })}
+          </div>
+          <span className="lbl">Price</span>
+          <div className="filter-price">
+            <input type="number" min={0} aria-label="Lowest price in GP" placeholder="Any" value={minGp} onChange={(e) => setMinGp(e.target.value)} />
+            <span>to</span>
+            <input type="number" min={0} aria-label="Highest price in GP" placeholder="Any" value={maxGp} onChange={(e) => setMaxGp(e.target.value)} />
+            <span>GP</span>
           </div>
           {itemBooks.length > 1 && <>
             <span className="lbl">Source</span>
@@ -732,7 +749,7 @@ export function useItemFilters(reg: Registry, comp: TabProps['comp'], allItems: 
           </>}
           <div className="filter-foot">
             <span className="muted small">{shown} of {allItems.length} items</span>
-            {filtersOn && <button className="linkish" onClick={() => { setQ(''); setCats(new Set()); setFlags(new Set()); setBooks(new Set()); setRarities(new Set()) }}>Clear filters</button>}
+            {filtersOn && <button className="linkish" onClick={() => { setQ(''); setCats(new Set()); setFlags(new Set()); setBooks(new Set()); setRarities(new Set()); setMinGp(''); setMaxGp('') }}>Clear filters</button>}
           </div>
         </div>
   )
@@ -741,7 +758,8 @@ export function useItemFilters(reg: Registry, comp: TabProps['comp'], allItems: 
 
 export function ItemCatalog({ reg, comp, actions, start }: {
   start?: ItemStart
-  reg: Registry; comp: TabProps['comp']
+  /** none: no character, so nothing goes by what they're proficient with */
+  reg: Registry; comp?: TabProps['comp']
   actions: (it: ItemDef, pv: ItemDef, ctx: { blocked: boolean; choose: () => void }) => ReactNode
 }) {
   const [open, setOpen] = useState<Set<string>>(new Set())
