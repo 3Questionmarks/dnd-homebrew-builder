@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import type { RollResult } from '../engine/dice'
 import { DICE_KINDS, diceLook, LONGEST_STEPS, mostSteps, SPEED, tableDice, type DiceLook, type Special, type TableDie } from '../engine/diceLook'
 import { packDice, readDice, type SharedDice } from '../engine/diceShare'
@@ -43,6 +43,12 @@ export function afterDice(f: () => void) {
   subs.add(wait)
 }
 export const useDiceRolling = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => rolling)
+/** What a roll shows, as it was before the dice on screen began to roll: the old numbers stay until they stop. `shown` is undefined while there were none (the first roll), `waiting` while the newest isn't shown. */
+export function useSettled<T>(v: T): { shown: T | undefined; waiting: boolean } {
+  const now = useDiceRolling(), [was, setWas] = useState<{ v: T } | undefined>(() => (now ? undefined : { v }))
+  if (!now && was?.v !== v) setWas({ v })
+  return now ? { shown: was?.v, waiting: was?.v !== v } : { shown: v, waiting: false }
+}
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 /** How long to wait for the drawing to be ready, and for dice to stop, before showing the result anyway. */

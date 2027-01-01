@@ -1,3 +1,4 @@
+import { useSettled } from '../dice3d'
 import { DamagePick } from './DamagePick'
 import { withDamage } from './damageChoice'
 import { AttackReactions } from './AttackReactions'
@@ -90,7 +91,9 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
   // the damage picked, for an attack that deals one of several
   const [dmgPick, setDmgPick] = useState(0), a = withDamage(a0, dmgPick)
   const none = noAmmo(char, reg, a ?? {}) || (counted && !a?.makesAmmo && shots.length && !picked ? 'no ammunition picked' : '')
-  const [res, setRes] = useState<{ a: ComputedAttack; shot?: Shot; faded?: boolean; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string; split?: RollResult['split'] }[]; /** the damage, while it hasn't been rolled */ later?: { expr: string; extras: Rider[] }; /** groups of extras one has been picked from */ groups?: string[]; hitHist?: RollResult[]; dmgHist?: RollResult[] } | null>(null)
+  const [res0, setRes] = useState<{ a: ComputedAttack; shot?: Shot; faded?: boolean; hit: RollResult; dmg: RollResult; crit: boolean; added: { name: string; total: number; to: string; split?: RollResult['split'] }[]; /** the damage, while it hasn't been rolled */ later?: { expr: string; extras: Rider[] }; /** groups of extras one has been picked from */ groups?: string[]; hitHist?: RollResult[]; dmgHist?: RollResult[] } | null>(null)
+  // a reroll keeps the old numbers on show until the dice stop; the first roll shows nothing till then
+  const { shown: resShown, waiting: resWaiting } = useSettled(res0), res = resShown ?? res0, resHide = resWaiting && !resShown
   // a new roll: brought into sight, as the menu above it can be long
   useEffect(() => { resRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }) }, [res?.hit])
   const st = settingsOf(char, reg)
@@ -371,7 +374,7 @@ export function AttackMenu({ char, update, comp, reg, roller, onAct, onClose, gr
       </div></div>
 
         {res && (
-          <section className="atk-result" ref={resRef}>
+          <section className={`atk-result ${resHide ? 'dice-wait' : ''}`} ref={resRef}>
             <div className={`atk-num rtip ${res.crit ? 'crit' : miss ? 'miss' : ''}`}>
               <span className="s2-label">To hit</span>
               <b className={res.hit.natural === 20 ? 'die-max' : res.hit.natural === 1 ? 'die-min' : ''}>{hitTotal}</b>

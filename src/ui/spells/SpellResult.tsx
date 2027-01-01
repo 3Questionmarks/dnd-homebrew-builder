@@ -1,4 +1,5 @@
 // A spell's rolls, in a box of their own under its casting menu once it's cast, with what can still change them.
+import { useSettled } from '../../dice3d'
 import type { ReactNode } from 'react'
 import { diceOf, mergeSplit, rerollDie, roll, type RollResult } from '../../engine/dice'
 import { HitRows } from './SpellHits'
@@ -14,8 +15,13 @@ const plus = (r: RollResult, n: number, what: string): RollResult => ({ ...r, to
 /** More damage added to a hit's damage. */
 const more = (r: RollResult, x: RollResult, what: string): RollResult => ({ ...r, total: r.total + x.total, detail: `${r.detail}\n+${x.total} ${what}: ${x.detail.split('\n').at(-1)}`, dice: [...(r.dice ?? []), ...(x.dice ?? [])], split: mergeSplit([...(r.split ?? [{ type: 'other', total: r.total }]), ...(x.split ?? [{ type: 'other', total: x.total }])]) })
 
-export function SpellResult({ spell, rolled, set, now, again, damageAgain, attackAgain, rehit, damageMore, push, inspired, spendInspiration, after }: {
-  spell: string; rolled: Rolled; set: (r: Rolled) => void
+export function SpellResult(props: Parameters<typeof Result>[0]) {
+  // a reroll keeps the old numbers on show until the dice stop; the first roll shows nothing till then
+  const { shown, waiting } = useSettled(props.rolled)
+  return <Result {...props} rolled={shown ?? props.rolled} hide={waiting && !shown} />
+}
+function Result({ hide, spell, rolled, set, now, again, damageAgain, attackAgain, rehit, damageMore, push, inspired, spendInspiration, after }: {
+  spell: string; rolled: Rolled; set: (r: Rolled) => void; /** nothing to show yet: the first roll is still rolling */ hide?: boolean
   /** what the menu's Add has in it now */ now: Adds
   /** all its rolls again, as set up now */ again: () => SpellHit[]
   /** a hit's damage again */ damageAgain: (h: SpellHit) => RollResult | undefined
@@ -44,7 +50,7 @@ export function SpellResult({ spell, rolled, set, now, again, damageAgain, attac
     const r = roll(`1d${inspired}`, `${h.name} attack: Bardic Inspiration`); push(r); spendInspiration()
     set({ ...rolled, list: list.map((x) => (x === h && x.hit ? { ...x, hit: plus(x.hit, r.total, 'Bardic Inspiration') } : x)) })
   }
-  return <section className="sp-result" aria-label="Result">
+  return <section className={`sp-result ${hide ? 'dice-wait' : ''}`} aria-label="Result">
     <HitRows spell={spell} hits={list} heals={rolled.heals} />
     {after(list)}
     {rolled.extra}

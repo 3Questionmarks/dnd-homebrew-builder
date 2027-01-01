@@ -27,7 +27,7 @@
 - Using a lasting spell's roll again opens no results window when the Rolls bar already shows it all.
 - An item's spells are in the spell menu with the item as source.
 - A spell's icon and colour can be changed in its Customize, and show on the sheet and the hotbar (`icon`, `color` in its edits). Content can give one its own (`icon`, `tint`): Bless is gold, as a boon, rather than Enchantment's pink.
-- The result box stays hidden while the 3D dice roll, as the Attack menu's does.
+- The result box waits for the 3D dice, in the Cast and Attack menus alike: the first roll shows nothing till they stop, and a reroll keeps the old numbers on show until then (`useSettled` in `src/dice3d`).
 
 ## How spells work here
 - **Targets:** a spell on certain party members opens a menu of who's in range, with "Other targets" for anyone else. Area healing has no targets to pick: roll, then choose who's healed.
