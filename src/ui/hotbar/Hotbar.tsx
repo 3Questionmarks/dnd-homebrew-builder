@@ -4,7 +4,7 @@ import type { Roller } from '../../App'
 import { signed, type RollResult } from '../../engine/dice'
 import type { Popped } from '../../popout'
 import { tell } from '../Ask'
-import { BodyCtx } from '../InBody'
+import { BodyCtx, inBody } from '../InBody'
 import { PinButton } from '../PinButton'
 import { RollTotal } from '../DiceDetail'
 import { useTask } from '../useTask'
@@ -102,7 +102,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
   // clicking elsewhere, or Escape, closes what's open
   useEffect(() => {
     const doc = root.current!.ownerDocument
-    const off = (e: Event) => { const t = e.target as Element | null; if (t && !t.closest('[data-hotbar], dialog, .sd-backdrop, .notices, .ttip, .dicelog, .quick-dice, .dice-stage')) setOpen(null) }
+    const off = (e: Event) => { const t = e.target as Element | null; if (t && !t.closest('[data-hotbar], dialog, .sd-backdrop, .notices, .ttip, .dicelog, .quick-dice, .dice-stage, .hot-over')) setOpen(null) }
     const key = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { setOpen(null); setPicked(null) } }
     doc.addEventListener('pointerdown', off); doc.addEventListener('keydown', key)
     return () => { doc.removeEventListener('pointerdown', off); doc.removeEventListener('keydown', key) }
@@ -184,8 +184,10 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
     const e = book.find((x) => x.id === id)
     if (!e) return null
     const close = () => setOpen(null)
-    return (
-      <div className={`hot-card ${(e.attack && !e.attack.damage) || e.spell?.def.onHit || e.spell?.def.onWeapon?.strike ? 'hot-atk' : ''}`} role="dialog" aria-label={e.name}>
+    // over the page like the Spells tab's menus, with the bar still in reach; in a popped-out bar, beside it
+    const over = (el: ReactNode) => (pop ? el : inBody(<div className="trig-back hot-over" onClick={close}>{el}</div>))
+    return over(
+      <div onClick={(ev) => ev.stopPropagation()} className={`hot-card ${pop ? '' : 'trig-card cast-card'} ${(e.attack && !e.attack.damage) || e.spell?.def.onHit || e.spell?.def.onWeapon?.strike ? 'hot-atk' : ''}`} role="dialog" aria-label={e.name}>
         <header><strong>{details(e) ? <button className="linkish" title="Details" onClick={details(e)}><ItemText text={e.name} /></button> : <ItemText text={e.name} />}</strong>{e.kind && <small className="muted">{e.spell && !e.spell.bare ? kindText(e.spell.def) : KIND_NAME[e.kind]}{e.attack && e.kind === 'action' && comp.attacksPerAction > 1 ? ` · ${comp.attacksPerAction} attacks${(char.turnUsed?.attacksLeft ?? 0) > 0 ? `, ${char.turnUsed!.attacksLeft} left` : ''}` : ''}</small>}{e.attack?.name && !e.attack.damage && <DefaultStar name={e.attack.name} {...{ char, update }} />}{!prefs.locked && <button className="linkish" aria-label="Change its icon or key" title="Change its icon or key" onClick={() => setOpen({ kind: 'edit', spot, x: open!.x })}>✎</button>}<button className="linkish" aria-label="Close" onClick={close}>✕</button></header>
         {e.why && !e.spell && <small className="hot-why">Can't: {e.why}</small>}
         {e.attack?.name && <div className="hot-hit">{e.sub}</div>}

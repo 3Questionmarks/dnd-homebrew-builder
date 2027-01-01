@@ -107,7 +107,7 @@ const UNITS: Record<string, number> = { round: 1, minute: 10, hour: 600, day: 14
 /** "10 minutes" → 100 */
 export const roundsIn = (s?: string) => { const m = s?.match(/(\d+)\s*(round|minute|hour|day)s?\b/i); return m ? +m[1] * UNITS[m[2].toLowerCase()] : undefined }
 const edited = (d: SpellDef, e: SpellEdit): SpellDef => ({
-  ...d, name: e.name || d.name, time: e.time || d.time, range: e.range || d.range, duration: e.duration || d.duration, damage: e.damage && !d.heal ? e.damage : d.damage, heal: e.damage && d.heal ? e.damage : d.heal,
+  ...d, name: e.name || d.name, icon: e.icon || d.icon, tint: e.color || d.tint, time: e.time || d.time, range: e.range || d.range, duration: e.duration || d.duration, damage: e.damage && !d.heal ? e.damage : d.damage, heal: e.damage && d.heal ? e.damage : d.heal,
   ...(e.duration ? { rounds: roundsIn(e.duration), roundsAt: undefined } : d.rounds ? {} : { rounds: roundsIn(d.duration) }),
   concentration: e.concentration ?? d.concentration, freeAt: e.concentration === undefined ? d.freeAt : undefined, ritual: e.ritual ?? d.ritual, ...(e.type ? { types: undefined } : {}),
 })

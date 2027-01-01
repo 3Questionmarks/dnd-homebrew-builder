@@ -80,6 +80,7 @@
   on: any
   targets: 3
   tags: [buff]
+  tint: '#e6b84a'
   page: 417
   link: https://www.dndbeyond.com/spells/2618933-bless
   description: |-

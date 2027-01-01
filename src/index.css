@@ -2871,7 +2871,7 @@ tr.side-arm > td { opacity: .75; }
 /* 3D dice: the table lies over the whole page and lets clicks through */
 .dice-table { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; pointer-events: none; overflow: hidden; }
 /* what they come up as isn't given away while they roll */
-.dice-rolling :is(.roll-toast, .dice-last, .dicelog .rolls, .atk-result, .conc-res, .conc-res ~ *, .hw-list li.roll:nth-child(-n+2)) { visibility: hidden; }
+.dice-rolling :is(.roll-toast, .dice-last, .dicelog .rolls, .atk-result, .sp-result, .conc-res, .conc-res ~ *, .hw-list li.roll:nth-child(-n+2)) { visibility: hidden; }
 .dice-preview { display: block; width: 100%; height: 11rem; margin: .8rem 0; border-radius: 8px; background: var(--panel2); cursor: grab; touch-action: pan-y; }
 .dice-preview.one { height: 15rem; }
 .dice-preview:active { cursor: grabbing; }
@@ -3296,7 +3296,7 @@ body:not(.popout-window):has(.hot) { padding-bottom: 13rem; }
 .sp-hits { display: table; width: 100%; border-collapse: collapse; } .sp-hits :is(th, td) { padding: .35rem .5rem; text-align: center; border-top: 1px solid var(--line); } .sp-hits thead th { border: 0; font-size: .75rem; color: var(--muted); } .sp-hits th[scope=row] { text-align: left; } .sp-hits b { font-size: 1.3rem; }
 .sp-hit-num { display: inline-flex; align-items: baseline; gap: .4rem; position: relative; } .sp-hit-num .tip { text-align: left; } .sp-hit-num .tip b { font-size: inherit; } .sp-hits .split-totals { flex-basis: 100%; justify-content: center; font-size: .75rem; } .sp-hits .split-totals b { font-size: inherit; } .sp-hit-num:has(.split-totals) { flex-wrap: wrap; justify-content: center; row-gap: 0; }
 .sp-hits .crit > td:nth-child(2) small { color: var(--accent2); } .sp-hits .miss { color: var(--muted); }
-.sp-adds label { display: inline-flex; align-items: center; gap: .3rem; font-size: .8rem; } .sp-adds input { width: 7rem; } .sp-adds label:first-child:not(:last-child) input:not([type=number]) { width: 3rem; }
+.sp-adds label { display: inline-flex; align-items: center; gap: .3rem; font-size: .8rem; } .sp-adds input { width: 7rem; } .sp-adds label:first-child:not(:last-child) input:not([type=number]) { width: 5.5rem; }
 .sp-cast { display: grid; gap: .55rem; } .sp-cast .hot-why { margin: 0; } .sp-rolls { display: grid; gap: .35rem; } .sp-rolls > div { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 /* the casting menu: each choice under its own heading, the button that casts along the bottom */
 .sp-cast { gap: .9rem; } .sp-cast .cast-line { flex-direction: column; align-items: stretch; gap: .35rem; } .sp-cast .cast-line > select { flex: none; }
@@ -3637,3 +3637,13 @@ h5.brew-sub { margin: .4rem 0 0; font-size: .85rem; color: var(--muted); font-we
 .sp-one .atk-num b { font-size: 2rem; line-height: 1.1; } .sp-one .sp-hit-num { display: inline-flex; flex-direction: column; align-items: center; }
 /* while a cast or attack menu is open, the dice log and quick dice stay in reach, to roll a d4 to add */
 body:has(.trig-back .cast-card) .dicelog, body:has(.trig-back .cast-card) .quick-dice { z-index: 210; }
+/* what drags onto the hotbar: a press is never a text selection or the browser's own drag */
+.hot-entry, .hot-sq { user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+.hot-entry svg, .hot-sq svg { pointer-events: none; }
+/* a hotbar menu over the page, as big as the Spells tab's, with the bar above it still in reach */
+.hot-over .hot-card { width: min(34rem, calc(100vw - 2rem)); max-height: calc(100vh - 8rem); }
+.hot-over .hot-card.hot-atk { width: min(48rem, calc(100vw - 2rem)); }
+body:has(.hot-over) .hot { z-index: 210; }
+/* a spell's own icon and colour, in its Customize */
+.sp-look { display: grid; gap: .45rem; margin-top: .7rem; } .sp-look > .row { align-items: center; gap: .6rem; }
+.sp-look-now .icon { width: 2.2rem; height: 2.2rem; } .sp-look label { display: flex; align-items: center; gap: .5rem; } .sp-look input[type=search] { flex: 1; }

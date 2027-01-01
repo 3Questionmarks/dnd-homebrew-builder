@@ -992,6 +992,9 @@ export interface SpellDef extends SpellPart {
   /** 0 = a cantrip */
   level: number
   school?: string
+  /** its icon and colour, instead of those of its damage type or school */
+  icon?: string
+  tint?: string
   /** the classes with it on their list */
   classes?: string[]
   /** action, bonus, reaction, or a time in words ("10 minutes") */
@@ -1176,6 +1179,9 @@ export interface SpellEdit {
   concentration?: boolean
   ritual?: boolean
   note?: string
+  /** its icon and colour on the sheet and the hotbar */
+  icon?: string
+  color?: string
 }
 /** How many free uses: a number, the Proficiency Bonus ("prof") or an ability modifier (its id, at least 1). */
 export interface FreeUses { by: 'number' | 'prof' | string; /** with by: number, how many: a number or a formula */ n?: Formula; per: 'short' | 'long' | 'dawn' | 'never' }

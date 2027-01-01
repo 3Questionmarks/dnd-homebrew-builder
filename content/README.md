@@ -529,6 +529,8 @@ One list per level in `content/spells`. The texts are from the System Reference 
   aliases: [Fire Rays]      # other names it's found by, such as an item's
   level: 2                  # 0 = a cantrip
   school: evocation
+  icon: spFire              # an icon and colour of its own, instead of those of its damage type or school
+  tint: '#e6b84a'
   classes: [sorcerer, wizard]
   time: action              # action | bonus | reaction, or words ("10 minutes"); trigger: when a Reaction can be taken
   range: 120 feet
