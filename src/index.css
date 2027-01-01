@@ -3650,3 +3650,17 @@ body:has(.hot-over) .hot { z-index: 210; }
 /* it ends above the hotbar, and moves by its heading */
 .trig-back.hot-over { padding-bottom: var(--above, 0px); box-sizing: border-box; }
 .hot-over .hot-card { max-height: calc(100vh - var(--above, 0px) - 2rem); } .hot-over .hot-card > header { cursor: move; touch-action: none; }
+/* a hotbar menu: moved by the strip at its top, made another size from any corner; its contents scroll when it's too small for them */
+.hot-over .hot-card { position: relative; display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.hot-over .hot-card > .hot-menu-body { overflow: auto; padding: .2rem 1.1rem .9rem; display: flex; flex-direction: column; gap: .6rem; min-height: 0; flex: 1; scrollbar-width: thin; }
+.hot-grip { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .25rem .6rem; cursor: grab; touch-action: none; user-select: none; color: var(--muted); border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--accent2) 10%, transparent); border-radius: 12px 12px 0 0; }
+.hot-grip:hover { color: var(--text); background: color-mix(in srgb, var(--accent2) 22%, transparent); } .hot-grip:active { cursor: grabbing; }
+.hot-grip svg { width: 16px; height: 16px; } .hot-grip button { position: absolute; right: 1.6rem; top: .1rem; }
+.hot-over .hot-card > header { cursor: auto; }
+.hot-menu-corner { position: absolute; width: 14px; height: 14px; z-index: 2; touch-action: none; border-color: var(--line); border-style: solid; border-width: 0; }
+.hot-menu-corner.nw { left: 2px; top: 2px; cursor: nwse-resize; border-left-width: 2px; border-top-width: 2px; border-top-left-radius: 6px; }
+.hot-menu-corner.ne { right: 2px; top: 2px; cursor: nesw-resize; border-right-width: 2px; border-top-width: 2px; border-top-right-radius: 6px; }
+.hot-menu-corner.sw { left: 2px; bottom: 2px; cursor: nesw-resize; border-left-width: 2px; border-bottom-width: 2px; border-bottom-left-radius: 6px; }
+.hot-menu-corner.se { right: 2px; bottom: 2px; cursor: nwse-resize; border-right-width: 2px; border-bottom-width: 2px; border-bottom-right-radius: 6px; }
+.hot-menu-corner:hover { border-color: var(--accent2); }
+.hot-over .hot-card > header { padding: .6rem 1.1rem 0; }

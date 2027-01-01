@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Roller } from '../../App'
 import { signed, type RollResult } from '../../engine/dice'
@@ -51,7 +51,7 @@ import { castStats, SpellMenu, SpellNumbers } from '../spells/SpellsTab'
 import { SpellPanel } from '../spells/SpellPanel'
 import { SpellSlots } from '../spells/SpellSlots'
 import { MoveRing } from './MoveRing'
-import { setHotbarPrefs, SIZES, useHotbarPrefs } from './prefs'
+import { hotbarPrefs, setHotbarPrefs, SIZES, useHotbarPrefs, type PanelAt } from './prefs'
 import { pull, useDrag } from './useDrag'
 
 const GAP = 4, EDGE = 8, ROLLS = 424
@@ -180,7 +180,24 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
   }
 
   /** What has to be answered before it's done. */
-  const [moved, setMoved] = useState({ x: 0, y: 0 }), [shift, setShift] = useState({ x: 0, y: 0 }), [justMoved] = useState(() => ({ current: false })), [clear, setClear] = useState(0)
+  // where its menus go and their size, once moved or made another size; kept in this browser with its panels'
+  const [menuNow, setMenuNow] = useState<PanelAt | null>(null), menuAt = menuNow ?? prefs.panels?.menu ?? {}, [justMoved] = useState(() => ({ current: false })), [clear, setClear] = useState(0)
+  const saveMenu = (p?: PanelAt) => { const all = { ...hotbarPrefs().panels }; if (p) all.menu = p; else delete all.menu; setHotbarPrefs({ panels: all }) }
+  const menuDrag = (ev: ReactPointerEvent<HTMLElement>, how: { x?: -1 | 1; y?: -1 | 1; move?: boolean }) => {
+    const box = (ev.currentTarget.closest('.hot-card') as HTMLElement).getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight
+    ev.stopPropagation()
+    pull((dx, dy, last) => {
+      let { left: x, top: y, width: w, height: h } = box
+      if (how.move) { x += dx; y += dy } else {
+        if (how.x === 1) w += dx; if (how.x === -1) { w -= dx; x += dx }
+        if (how.y === 1) h += dy; if (how.y === -1) { h -= dy; y += dy }
+      }
+      w = Math.max(280, Math.min(w, vw)); h = Math.max(160, Math.min(h, vh))
+      const p: PanelAt = { x: Math.round(Math.max(0, Math.min(x, vw - 80))), y: Math.round(Math.max(0, Math.min(y, vh - 40))), ...(how.move && !menuAt.w ? {} : { w: Math.round(w), h: Math.round(h) }) }
+      setMenuNow(last ? null : p)
+      if (last) { saveMenu(p); if (Math.hypot(dx, dy) > 3) { justMoved.current = true; setTimeout(() => { justMoved.current = false }, 0) } }
+    })(ev)
+  }
   // how much of the screen the bar takes at the bottom, the boxes above its squares too, for a menu to end above it
   useLayoutEffect(() => {
     if (!open || open.kind !== 'card' && !('card' in open && open.card)) return
@@ -194,11 +211,15 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
     // over the page like the Spells tab's menus, with the bar still in reach; in a popped-out bar, beside it
     // it ends above the bar, and moves by its heading
     const over = (el: ReactNode) => (pop ? el : inBody(<div className="trig-back hot-over" style={{ "--above": `${clear}px` } as CSSProperties} onClick={() => { if (!justMoved.current) close() }}>{el}</div>))
-    const moveBy = pull((dx, dy, last) => { const n = { x: moved.x + dx, y: moved.y + dy }; setShift(n); if (last) { setMoved(n); if (Math.hypot(dx, dy) > 3) { justMoved.current = true; setTimeout(() => { justMoved.current = false }, 0) } } })
+    const placed = !pop && menuAt.x !== undefined, sized = !pop && !!menuAt.w
+    const grip = !pop && <><div className="hot-grip" title="Drag to move" onPointerDown={(ev) => { if (!(ev.target as Element).closest('button')) menuDrag(ev, { move: true }) }}>
+      <Line d="move" />{(placed || sized) && <button type="button" className="linkish" title="Put it back" aria-label="Put the menu back" onClick={() => saveMenu()}>⟲</button>}</div>
+      {([[-1, -1], [1, -1], [-1, 1], [1, 1]] as const).map(([x, y]) => <span key={`${x}${y}`} className={`hot-menu-corner ${y < 0 ? 'n' : 's'}${x < 0 ? 'w' : 'e'}`} title="Drag to change its size" aria-hidden="true" onPointerDown={(ev) => menuDrag(ev, { x, y })} />)}</>
     return over(
-      <div onClick={(ev) => ev.stopPropagation()} style={pop ? undefined : { translate: `${shift.x}px ${shift.y}px` }}
-        onPointerDown={(ev) => { if (!pop && (ev.target as Element).closest('.hot-card > header') && !(ev.target as Element).closest('button, a, input')) moveBy(ev) }} className={`hot-card ${pop ? '' : 'trig-card cast-card'} ${(e.attack && !e.attack.damage) || e.spell?.def.onHit || e.spell?.def.onWeapon?.strike ? 'hot-atk' : ''}`} role="dialog" aria-label={e.name}>
-        <header><strong>{details(e) ? <button className="linkish" title="Details" onClick={details(e)}><ItemText text={e.name} /></button> : <ItemText text={e.name} />}</strong>{e.kind && <small className="muted">{e.spell && !e.spell.bare ? kindText(e.spell.def) : KIND_NAME[e.kind]}{e.attack && e.kind === 'action' && comp.attacksPerAction > 1 ? ` · ${comp.attacksPerAction} attacks${(char.turnUsed?.attacksLeft ?? 0) > 0 ? `, ${char.turnUsed!.attacksLeft} left` : ''}` : ''}</small>}{e.attack?.name && !e.attack.damage && <DefaultStar name={e.attack.name} {...{ char, update }} />}{!prefs.locked && <button className="linkish" aria-label="Change its icon or key" title="Change its icon or key" onClick={() => setOpen({ kind: 'edit', spot, x: open!.x })}>✎</button>}<button className="linkish" aria-label="Close" onClick={close}>✕</button></header>
+      <div onClick={(ev) => ev.stopPropagation()} style={pop ? undefined : { ...(placed ? { position: 'fixed', left: menuAt.x, top: menuAt.y, maxHeight: `calc(100vh - ${menuAt.y}px - 8px)` } : {}), ...(sized ? { width: menuAt.w, height: menuAt.h, maxHeight: 'none', maxWidth: 'none' } : {}) }}
+        className={`${placed ? 'placed' : ''} ${sized ? 'sized' : ''} hot-card ${pop ? '' : 'trig-card cast-card'} ${(e.attack && !e.attack.damage) || e.spell?.def.onHit || e.spell?.def.onWeapon?.strike ? 'hot-atk' : ''}`} role="dialog" aria-label={e.name}>
+        {grip}
+        <header><strong>{details(e) ? <button className="linkish" title="Details" onClick={details(e)}><ItemText text={e.name} /></button> : <ItemText text={e.name} />}</strong>{e.kind && <small className="muted">{e.spell && !e.spell.bare ? kindText(e.spell.def) : KIND_NAME[e.kind]}{e.attack && e.kind === 'action' && comp.attacksPerAction > 1 ? ` · ${comp.attacksPerAction} attacks${(char.turnUsed?.attacksLeft ?? 0) > 0 ? `, ${char.turnUsed!.attacksLeft} left` : ''}` : ''}</small>}{e.attack?.name && !e.attack.damage && <DefaultStar name={e.attack.name} {...{ char, update }} />}{!prefs.locked && <button className="linkish" aria-label="Change its icon or key" title="Change its icon or key" onClick={() => setOpen({ kind: 'edit', spot, x: open!.x })}>✎</button>}<button className="linkish" aria-label="Close" onClick={close}>✕</button></header><div className="hot-menu-body">
         {e.why && !e.spell && <small className="hot-why">Can't: {e.why}</small>}
         {e.attack?.name && <div className="hot-hit">{e.sub}</div>}
         {e.attack?.damage ? <DamageOnly a={comp.attacks.find((x) => x.name === e.attack!.name)!} {...{ char, update, comp, reg, roller, close }} /> : e.attack ? <><AttackMenu key={e.id} {...{ char, update, comp, reg, roller, onAct, gripOf }} foes={foes} setFoes={setFoes} only={e.attack.name ? { name: e.attack.name, two: e.attack.two } : undefined} inline initialUses={e.attack.reaction ? 'reaction' : 'action'} onClose={close}
@@ -225,7 +246,7 @@ function Bar({ pop, ...props }: Props & { pop?: Popped }) {
               <button onClick={close}>Cancel</button>
             </div>
           </>}
-      </div>
+      </div></div>
     )
   }
   const task = useTask(), leave = () => { popHotbar(Math.min(extra + cols * (prefs.size + GAP), window.screen.availWidth - 40) + 2 * EDGE, box.h + 2 * EDGE).then(undefined, (e: Error) => void tell('Pop out', <p>{e.message}</p>)) }
