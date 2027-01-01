@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { buildRegistry } from '../engine/loader'
-import { allOn, entryOn, setEntry, setKind, setSource, shown, sourcesOf, SOURCE_KINDS, usedBy, withoutRequired, type Shown, type Source, type SourceEntry } from '../engine/sources'
+import { allOn, booksIn, entryOn, setBook, setEntry, setKind, setSource, shown, sourcesOf, SOURCE_KINDS, usedBy, withoutRequired, type Shown, type Source, type SourceEntry } from '../engine/sources'
 import type { Character, Registry } from '../engine/types'
 import { Link } from './Link'
 
@@ -48,6 +48,7 @@ export function HomebrewCard({ head, reg, off, setOff, open }: CardProps & { hea
         <div><strong>{added.name}</strong><div className="muted small">{!added.entries.length ? (reg.campaign ? 'None has been approved yet.' : <>None yet. Make or import some on the <Link to={['homebrew']}>Homebrew page</Link>.</>) : `${n} of ${added.entries.length} on`}</div></div>
         <Switch state={state} label={`All of: ${added.name}`} onClick={() => setOff(setSource(off, added, state === 'off'))} />
       </div>
+      {added.entries.length > 0 && <BookRows s={added} off={off} setOff={setOff} />}
       <button type="button" className="mt" onClick={open}>Choose what's on ›</button>
     </section>
   )
@@ -71,6 +72,17 @@ export function HomebrewMenu({ head, reg, off, setOff, char, back }: CardProps &
 }
 
 interface TreeProps { s: Source; off: string[]; setOff: (off: string[]) => void; uses: Set<string> }
+
+/** Each homebrew book of yours, switched on and off as a whole. */
+function BookRows({ s, off, setOff }: Omit<TreeProps, 'uses'>) {
+  return <>{booksIn(s).map(({ book, entries }) => {
+    const state = shown(off, s, entries), n = countOn(off, s, entries)
+    return <div key={book} className="setting-row src-book">
+      <span><strong>{book}</strong> <span className="muted small">{n === entries.length ? `${n} on` : `${n} of ${entries.length} on`}</span></span>
+      <Switch state={state} label={`All of the book ${book}`} onClick={() => setOff(setBook(off, s, book, state === 'off'))} />
+    </div>
+  })}</>
+}
 function SourceTree({ s, off, setOff, uses, start = false }: TreeProps & { start?: boolean }) {
   const [open, setOpen] = useState(start), state = shown(off, s), n = countOn(off, s, s.entries)
   return (
@@ -81,6 +93,7 @@ function SourceTree({ s, off, setOff, uses, start = false }: TreeProps & { start
         {s.required && state !== 'off' ? <span className="muted small">Always on</span>
           : <Switch state={state} label={s.name} onClick={() => setOff(setSource(off, s, state === 'off'))} />}
       </div>
+      {open && s.homebrew && !s.prefix && booksIn(s).length > 0 && <div className="src-kinds"><h4 className="src-head">Books</h4><BookRows s={s} off={off} setOff={setOff} /><h4 className="src-head">By category</h4></div>}
       {open && <div className="src-kinds">{SOURCE_KINDS.map(([kind, name]) => {
         const list = s.entries.filter((e) => e.kind === kind)
         return list.length > 0 && <Kind key={kind} {...{ s, off, setOff, uses, kind, name, list }} />
