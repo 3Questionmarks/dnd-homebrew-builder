@@ -8,7 +8,7 @@ import { RichCtx, RichDoc } from '../RichText'
 import { bundled } from '../Sources'
 import { LastsField } from './Actions'
 import { ModTable } from './Mods'
-import { Chips, Field, Section, TextBox } from './parts'
+import { Chips, Field, Section, TextBox, VersionField } from './parts'
 
 export function EffectEditor({ reg, start, others, fileName, onSave, onCancel }: {
   reg: Registry
@@ -54,7 +54,8 @@ export function EffectEditor({ reg, start, others, fileName, onSave, onCancel }:
             {effects.filter((e) => !f.ends.includes(e.id)).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></div></Field>
       </Section>
       <Section title="Source">
-        <Field label="Book"><select value={f.book ?? ''} onChange={(e) => up({ book: e.target.value || undefined })}><option value="">Homebrew</option>{(reg.rules.books ?? []).filter((b) => b.name !== 'Homebrew').map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}</select></Field>
+        <VersionField rest={f.rest2} onChange={(rest2) => up({ rest2 })} />
+          <Field label="Book"><select value={f.book ?? ''} onChange={(e) => up({ book: e.target.value || undefined })}><option value="">Homebrew</option>{(reg.rules.books ?? []).filter((b) => b.name !== 'Homebrew').map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}</select></Field>
       </Section>
     </div>
 

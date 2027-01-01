@@ -3602,3 +3602,14 @@ h5.brew-sub { margin: .4rem 0 0; font-size: .85rem; color: var(--muted); font-we
 .ways-rule input[type=number] { width: 4.5rem; }
 .pick-row input[type=number] { width: 4.5rem; }
 .filter-price { display: flex; align-items: center; gap: .4rem; } .filter-price input { width: 6rem; }
+.new-start { display: grid; gap: .6rem; }
+.new-start h2 { margin: 0; }
+.new-copy { display: grid; gap: .4rem; }
+.new-copy-list { display: flex; flex-wrap: wrap; gap: .3rem; max-height: 14rem; overflow-y: auto; }
+.brew-book { display: grid; gap: .5rem; margin-bottom: .8rem; }
+.brew-book-head { display: flex; align-items: center; gap: .6rem; padding: .5rem .7rem; border: 1px solid var(--line); border-left: 3px solid var(--accent2); border-radius: 8px; background: var(--sunk); }
+.brew-book-head .brew-card-main small:last-child:not(.muted) { display: block; }
+.brew-book-none { margin: .4rem 0 0; font-size: .9rem; }
+.brew-move { max-width: 11rem; }
+.brew-tile.on { border-color: var(--accent); background: var(--sunk); }
+.brew-book-head .brew-card-acts { margin-left: auto; }

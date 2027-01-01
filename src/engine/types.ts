@@ -1469,6 +1469,9 @@ export interface BookDef {
   required?: boolean
   /** Web address of the book's reader; entry `link`s are added to it, e.g. https://www.dndbeyond.com/sources/dnd/phb-2024 */
   url?: string
+  /** a homebrew book's: which version of it this is, and what it's about */
+  version?: string
+  description?: string
 }
 
 export interface GlossaryEntry {

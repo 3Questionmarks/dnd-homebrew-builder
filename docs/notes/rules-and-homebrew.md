@@ -91,6 +91,10 @@
 
 ## Homebrew editor
 
+- Each tile on Create opens a small menu under the tiles: start from scratch, or from a copy of something of that kind (found by typing), with its name, version and book. Kinds written in YAML start from their template, or the copy written out as YAML.
+- Homebrew books gather homebrew together. My homebrew lists each book with what's in it, then what's in no book; each thing has a menu for its book, and a book can be downloaded as one file. Renaming a book moves what was in it. A book is for sorting and sharing: it isn't switched on and off as a whole. **Not confirmed**
+- Every piece of homebrew can have a version, shown in My homebrew.
+
 - The description box has the journal's kinds of formatting, written as tags so they're saved with the text: bold (`**`), `[i]`, `[u]`, `[strike]`, `[color=#hex]`, `[big]`, `[small]`, headings (`### `), bulleted (`• `) and numbered (`1. `) lists, a line across (`---`, drawn like the line under a feat's prerequisite), `[spoiler]` (hidden until clicked) and `[link=https://…]`. Only web links are made links. Fonts and pictures are left out. **Not confirmed.**
 - Buttons that add one of many things (a modifier, a prerequisite's condition, and the description box's Tooltip and Formula) open a menu: groups down the side, what's in the one picked beside them, a line saying what each does, and a search. Arrow keys move, Enter adds. Tooltip's groups are Rules, Conditions, Actions, and Other tooltips for any other kind (homebrew senses and so on). Picked with words selected, the tooltip goes around those words.
 - An attack's damage is a list: each row adds to the one before ("and") or starts another choice ("or"), picked in the Attack menu when it's rolled. 1d6 fire and 1d8 cold or 2d6 acid is two choices. `more: [{ damage: 1d8, damageType: cold }, { damage: 2d6, damageType: acid, or: true }]`.

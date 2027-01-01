@@ -15,7 +15,7 @@ import { SPELL_TYPES } from './spellMenu'
 import { ScaleEditor, ScalesCtx } from './Values'
 import { Actions, UseFields } from './Actions'
 import { emptyAction, emptyParts, type ActionParts } from '../../engine/brew/actions'
-import { Chips, Field, Section, Segments, TextBox } from './parts'
+import { Chips, Field, Section, Segments, TextBox, VersionField } from './parts'
 import { Prereqs } from './Prereqs'
 import { FEAT_TAGS } from '../../engine/featTags'
 import { replacesCore } from '../homebrewKinds'
@@ -129,6 +129,7 @@ export function FeatEditor({ reg, start, others, fileName, onSave, onCancel, opt
       <Section title="Source">
         <NeedsField auto={auto} needs={f.needs} needsBooks={f.needsBooks} entries={entries} self={`${what}:${id}`} reg={reg} onChange={(needs, needsBooks) => up({ needs, needsBooks })} />
         <div className="brew-row">
+          <VersionField rest={f.rest} onChange={(rest) => up({ rest })} />
           <Field label="Book"><select value={f.book ?? ''} onChange={(e) => up({ book: e.target.value || undefined })}><option value="">Homebrew</option>{(reg.rules.books ?? []).filter((b) => b.name !== "Homebrew").map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}</select></Field>
           <Field label="Page"><input value={f.page ?? ''} onChange={(e) => up({ page: e.target.value || undefined })} /></Field></div>
       </Section>

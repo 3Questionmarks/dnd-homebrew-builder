@@ -1,3 +1,4 @@
+import { bookIn } from './brew/book'
 import { effectIn } from './effectDoc'
 import { parseAllDocuments } from 'yaml'
 import type { CardDef, Feature, ItemDef, Registry, RulesDef } from './types'
@@ -67,7 +68,9 @@ export function entryKey(d: Record<string, unknown>): string | undefined {
   if (kind !== 'rules' && !Object.hasOwn(COLLECTION, kind)) return undefined
   let id: string
   const own = effectIn(d)
+  const book = bookIn(d)
   if (own) id = `effect-${String(own.id ?? slug(own.name))}`
+  else if (book) id = `book-${slug(book.name.slice(0, 120))}`
   else if (kind === 'rules') {
     id = Object.keys(d).filter((k) => k !== 'kind' && k !== 'book').sort()
       .map((k) => (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k]) ? `${k}(${Object.keys(d[k]).sort().join(',')})` : k)).join('+').slice(0, 180)

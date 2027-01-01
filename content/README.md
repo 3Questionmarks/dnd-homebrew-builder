@@ -170,6 +170,10 @@ and features show a grey "Fighter · PHB p. 91" suffix. If the book has a `url` 
 Class and subclass features link to `#Level<N><Name>` on the parent's page automatically (e.g. `#Level1SecondWind`); set
 `link:` on a feature to override it. Books can be switched off per character on the Settings tab.
 
+A homebrew book is a file with nothing but `kind: rules` and one book: `books: [{ name: Ash Tales, abbr: AT, version: "1.0",
+description: ... }]`. Its key is `rules:book-<name>`. Homebrew is in it when it has `book: Ash Tales`. Any entry can have
+`version:` (an effect of your own: inside its effect), shown with it on the Homebrew page.
+
 ## Formulas
 
 Any number can be a formula string. Variables: `level` (in a class's or subclass's features, the level in that class;

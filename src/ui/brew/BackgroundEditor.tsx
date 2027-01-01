@@ -18,7 +18,7 @@ import { waysText } from '../../engine/brew/abilities'
 import { ModTable, Options } from './Mods'
 import { SpellGrants } from './SpellGrants'
 import { NeedsField } from './Needs'
-import { Chips, Field, Section, Segments, TextBox } from './parts'
+import { Chips, Field, Section, Segments, TextBox, VersionField } from './parts'
 
 const KINDS: [string, string][] = [['artisan', "Artisan's Tools"], ['gaming', 'Gaming Set'], ['musical', 'Musical Instrument'], ['', 'Any tool']]
 
@@ -116,6 +116,7 @@ export function BackgroundEditor({ reg, start, others, fileName, onSave, onCance
       <Section title="Source">
         <NeedsField auto={auto} needs={f.needs} needsBooks={f.needsBooks} entries={entries} self={self} reg={reg} onChange={(needs, needsBooks) => up({ needs, needsBooks })} />
         <div className="brew-row">
+          <VersionField rest={f.rest} onChange={(rest) => up({ rest })} />
           <Field label="Book"><select value={f.book ?? ''} onChange={(e) => up({ book: e.target.value || undefined })}><option value="">Homebrew</option>{(reg.rules.books ?? []).filter((b) => b.name !== 'Homebrew').map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}</select></Field>
           <Field label="Page"><input value={f.page ?? ''} onChange={(e) => up({ page: e.target.value || undefined })} /></Field></div>
       </Section>
