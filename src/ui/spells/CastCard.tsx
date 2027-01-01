@@ -115,7 +115,8 @@ export function CastCard({ s, held, long, onDone, onCancel, ...props }: SpellDoi
   /** What the attacks lead to: life drained, or another target. */
   const after = (list: SpellHit[]) => afterHits({ def, list, level, spell: def.name, again: () => rollAll(), onHeal: (n) => update((c) => because(c, heal(c, n, comp.stat('hp'), reg), def.name, { max: comp.stat('hp') })) })
   const [rolled, setRolled] = useState<Rolled | null>(null)
-  const rollOnly = () => { const list = rollAll(); setRolled((r) => ({ list, earlier: r ? [r.list, ...r.earlier].slice(0, 5) : [], cast: r?.cast ?? false, extra: r?.extra, heals: r?.heals })) }
+  const adds = { hit: changesOf(tweaks).toHit ?? 0, damage: tweaks.damage }
+  const rollOnly = () => { const list = rollAll(); setRolled((r) => ({ list, earlier: r ? [r.list, ...r.earlier].slice(0, 5) : [], cast: r?.cast ?? false, extra: r?.extra, heals: r?.heals, applied: adds })) }
   const damageAgain = (h: SpellHit) => { const d = h.damage; return d && rollDamage(d.hit?.expr ?? d.expr, d.label.replace(' (Crit)', ''), h.crit, char, reg) }
   const damageMore = (expr: string, h: SpellHit) => rollDamage(expr, `${h.name}: added`, h.crit, char, reg)
   /** Rolled once for everyone, and not again when sending it has to be tried again. */
@@ -175,7 +176,7 @@ export function CastCard({ s, held, long, onDone, onCancel, ...props }: SpellDoi
     const extra = <>{got.map(({ t, first }, i) => <TableResults key={i} spell={def.name} table={t} first={first} pick={pick} reg={reg} dc={s.dc.total} push={roller.push} />)}
       {!s.item?.on && def.aside?.map((p) => <div key={p.name} className="sp-odds-line"><div><strong>{p.name}</strong>{p.save && <small className="muted block">{saveText(reg, p, s.dc.total)}</small>}{p.check && (() => { const t = d20Test(comp, roller.mode, comp.stat(s.ability), K.check(s.ability)); return <span className="block"><RollOnce expr={t.expr} label={`${def.name}: ${p.name}${t.suffix}`} push={roller.push} /></span> })()}{p.damage && <span className="block"><RollOnce expr={p.damage} label={`${def.name}: ${p.name}`} push={roller.push} /></span>}</div></div>)}</>
     // what it rolled, under the menu, where it can still be changed
-    if (hits || list.length > 1 || lights.length || got.length || (def.aside && !s.item?.on)) setRolled({ list, earlier: [], cast: true, extra, heals: lights.map(({ name, r }) => ({ name, roll: r, more: <HealArea amount={r.total} party={party} onHeal={(t) => healArea(r.total, name, t)} /> })) })
+    if (hits || list.length > 1 || lights.length || got.length || (def.aside && !s.item?.on)) setRolled({ list, earlier: [], cast: true, extra, applied: adds, heals: lights.map(({ name, r }) => ({ name, roll: r, more: <HealArea amount={r.total} party={party} onHeal={(t) => healArea(r.total, name, t)} /> })) })
     else onDone()
   }
   // Dispel Magic: what's on them, and a check for each spell above the slot's level, made once
@@ -215,17 +216,6 @@ export function CastCard({ s, held, long, onDone, onCancel, ...props }: SpellDoi
   const chips = <T,>(label: string, list: { v: T; name: string; why?: string }[], on: (v: T) => boolean, set: (v: T) => void) => (
     <div className="cast-line"><span>{label}</span><span className="cast-kinds">{list.map((x, i) => <button type="button" key={i} className={`role-chip ${on(x.v) ? 'on' : ''}`} aria-pressed={on(x.v)} disabled={!!x.why} title={x.why || undefined} onClick={() => set(x.v)}>{x.name}</button>)}</span></div>)
   const shown = { ...s, def }
-  if (rolled) return (
-    <div className="sp-cast">
-      <CastFacts s={shown} comp={comp} />
-      <SpellResult modes={!quiet && <RollTweaks part={first} rolls={rolls} {...{ tweaks, setTweaks }} modes />} spell={def.name} rolled={rolled} set={setRolled} again={() => rollAll(true)} damageAgain={damageAgain} damageMore={damageMore} push={roller.push} after={after}
-        inspired={comp.activeEffects.includes('inspired') ? char.inspirationDie ?? 6 : undefined} useInspiration={() => update((c) => ({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => x !== 'inspired') }))} />
-      <div className="row cast-go">
-        <button type="button" className="hot-go on" autoFocus onClick={onDone}>Done</button>
-        {hits && <button type="button" title="Doesn't cast it again, such as for an attack on a later turn" onClick={rollOnly}>Roll again without casting</button>}
-      </div>
-    </div>
-  )
   return (
     <div className="sp-cast">
       <CastFacts s={shown} comp={comp} />
@@ -245,16 +235,21 @@ export function CastCard({ s, held, long, onDone, onCancel, ...props }: SpellDoi
       {choice && <SummonPick choice={choice} value={summon!} set={setBrings} />}
       {def.split && <ShareHeal value={to} party={party} pool={pool} amounts={share} set={setAmounts} />}
       {!s.item?.on && !quiet && <RollTweaks part={first} rolls={rolls} {...{ tweaks, setTweaks }} />}
+      {rolled && <SpellResult spell={def.name} rolled={rolled} set={setRolled} now={adds} again={() => rollAll(true)} damageAgain={damageAgain} damageMore={damageMore} push={roller.push} after={after}
+        inspired={comp.activeEffects.includes('inspired') ? char.inspirationDie ?? 6 : undefined} useInspiration={() => update((c) => ({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => x !== 'inspired') }))} />}
       {takes.map(({ i, fits }) => <label key={i} className="cast-line"><span>Uses up</span><select value={comps[i] ?? fits[0].e.uid} onChange={(e) => setComps({ ...comps, [i]: e.target.value })}>
         {fits.map((f) => <option key={f.e.uid} value={f.e.uid}>{f.n > 1 ? `${f.n} × ` : ''}{f.it.name} ({[f.it.cost, `${f.e.qty} left`].filter(Boolean).join(', ')})</option>)}<option value="">Nothing</option></select></label>)}
       {out && <small className="hot-why">{out}</small>}
       {stops.map((x) => <small key={x} className="hot-why">{x}</small>)}
       {(def.concentration || begins) && char.concentratingOn && !held && !long && !s.item?.on && <ConcWarning on={char.concentratingOn.name} />}
-      <div className="row cast-go">
+      {rolled ? <div className="row cast-go">
+        <button type="button" className="hot-go on" autoFocus onClick={onDone}>Done</button>
+        {hits && <button type="button" title="Doesn't cast it again, such as for an attack on a later turn" onClick={rollOnly}>Roll again without casting</button>}
+      </div> : <div className="row cast-go">
         <button type="button" className="hot-go on" autoFocus disabled={task.busy || (!!choice?.options.length && !summon?.length) || (!!def.onWeapon && !s.item?.on && !arm) || (any && !s.item?.on && (!countOf(to) || countOf(to) > limit || over))} onClick={go}>{s.item?.on ? 'End spell' : stops.length || out ? `${begins ? 'Begin casting' : 'Cast'} anyway${rounds ? ` · ${castTime}` : ''}` : begins ? `Begin casting · ${castTime}` : pay.by === 'ritual' ? `Cast as Ritual${rounds ? ` · ${castTime}` : ''}` : rounds ? `Cast · ${castTime}` : 'Cast'}</button>
         {hits && !held && !s.item?.on && <button type="button" title="Doesn't cast it again, such as for an attack on a later turn" onClick={rollOnly}>Roll without casting</button>}
         {onCancel && <button type="button" onClick={onCancel}>Cancel</button>}
-      </div>
+      </div>}
       {task.error && <p className="err small" role="alert">{task.error}</p>}
     </div>
   )
