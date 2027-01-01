@@ -6,7 +6,7 @@ import type { Registry } from '../../engine/types'
 import { download } from '../../state'
 import { RichCtx, RichDoc } from '../RichText'
 import { bundled } from '../Sources'
-import { Field, Section, Segments, TextBox } from './parts'
+import { Field, Section, Segments, TextBox, VersionField } from './parts'
 
 const CATEGORIES: [string, string][] = [['rule', 'Rule'], ['condition', 'Condition'], ['action', 'Action']]
 
@@ -46,6 +46,7 @@ export function TooltipEditor({ reg, start, others, fileName, onSave, onCancel }
       </Section>
       <Section title="Source">
         <div className="brew-row">
+          <VersionField rest={f.rest} onChange={(rest) => up({ rest })} />
           <Field label="Book"><select value={f.book ?? ''} onChange={(e) => up({ book: e.target.value || undefined })}><option value="">Homebrew</option>{(reg.rules.books ?? []).filter((b) => b.name !== "Homebrew").map((b) => <option key={b.name} value={b.name}>{b.name}</option>)}</select></Field>
           <Field label="Page"><input value={f.page ?? ''} onChange={(e) => up({ page: e.target.value || undefined })} /></Field></div>
       </Section>

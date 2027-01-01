@@ -124,3 +124,9 @@ export function TextBox({ value, onChange, rows = 6, label, placeholder }: { val
   </div>
 }
 
+
+/** Which version of it this is, kept with what the form doesn't show */
+export function VersionField({ rest, onChange }: { rest: Record<string, unknown>; onChange: (rest: Record<string, unknown>) => void }) {
+  const v = rest.version === undefined ? '' : String(rest.version)
+  return <Field label="Version"><input value={v} placeholder="1.0" style={{ width: '6rem' }} onChange={(e) => { const { version: _, ...r } = rest; onChange(e.target.value.trim() ? { ...r, version: e.target.value } : r) }} /></Field>
+}
