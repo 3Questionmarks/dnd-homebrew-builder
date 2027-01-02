@@ -303,7 +303,7 @@ export function castStops(char: Character, comp: Computed, reg: Registry, s: MyS
   // an item needs no components, and where the spell is an attack the weapon is its component
   const bare = s.item || def.onWeapon?.strike, kinds = focusKinds(char, reg, s.cls), mats = bare || !def.components?.includes('M') ? undefined : materialsFor(char, comp, reg, def, s.cls)
   if (mats && opt.spellComponents !== false) {
-    const priced = costlyOf(def.material)
+    const priced = costlyOf(def.material, def.costs)
     for (const x of priced) if (!fitsFor(char, reg, x).length) out.push(`You don't have ${x.what} worth ${x.gp.toLocaleString('en-US')}+ GP at hand`)
     if (!priced.length && !mats.ok) out.push(`No Component Pouch${kinds.map((k, i) => `${i === kinds.length - 1 ? ' or' : ','} ${kindNamed(reg, k) ?? k}`).join('')} at hand (Material)`)
   }
@@ -326,7 +326,7 @@ function spendOn(c0: Character, comp: Computed, s: MySpell, pay: Pay, kind?: Kin
 }
 /** The components it uses up, by what was picked for each (its place in the inventory, or '' for none), and otherwise the cheapest that will do. */
 export const componentsUsed = (c: Character, reg: Registry, s: MySpell, picked: Record<number, string> = {}): { uid: string; n: number }[] =>
-  s.item || settingsOf(c, reg).options.spellComponents === false ? [] : costlyOf(s.def.material).flatMap((x, i) => {
+  s.item || settingsOf(c, reg).options.spellComponents === false ? [] : costlyOf(s.def.material, s.def.costs).flatMap((x, i) => {
     const fits = x.used && picked[i] !== '' ? fitsFor(c, reg, x) : [], f = fits.find((y) => y.e.uid === picked[i]) ?? fits[0]
     return f ? [{ uid: f.e.uid, n: f.n }] : []
   })
@@ -336,7 +336,7 @@ export const holdSpell = (c: Character, comp: Computed, reg: Registry, s: MySpel
 
 /** Cast it: spend what it takes, start concentrating, and put what it does on you. */
 export function castSpell(c0: Character, comp: Computed, reg: Registry, s: MySpell, { pay, level, pick, weapon, self, others, id, type, to, readied, uses, summon, amount }: CastHow): Character {
-  const def = atLevel(formOf(s.def, pick), level), kind = readied ? 'reaction' : pay.by === 'ritual' ? undefined : kindOf(def), timed = kind ? takeAction(c0, comp, kind, def.name) : c0
+  const def = atLevel(formOf(s.def, pick), level, c0.level), kind = readied ? 'reaction' : pay.by === 'ritual' ? undefined : kindOf(def), timed = kind ? takeAction(c0, comp, kind, def.name) : c0
   let c = readied ? timed : (uses ?? []).reduce(takeComponent, spendOn(timed, comp, s, pay, kind))
   if (def.onWeapon) c = endItemSpell(c, def)
   // whoever sent it to others has seen to the Concentration already

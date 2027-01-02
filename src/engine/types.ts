@@ -886,6 +886,42 @@ export interface SpellPart {
   /** what each spell slot level above the spell's own adds: "1d6 fire" */
   upcast?: string
 }
+/** A Material component the sheet can look for: an item (by id) or a thing in words, what it costs, and whether casting uses it up */
+export interface SpellCost { what?: string; item?: string; gp?: number; used?: boolean }
+/** Conditions or an effect a spell gives those it's cast on, offered with a "Give" button once it's rolled */
+export interface SpellAfflict {
+  conditions?: string[]
+  /** an effect from the rules (or of your own) */
+  effect?: string
+  /** when: on a failed save (the spell's, or `save` of its own), on a hit, or whatever happens */
+  when?: 'fail' | 'hit' | 'always'
+  save?: string
+  /** how long: as long as the spell (the default), this many rounds, or until the end of your next turn */
+  rounds?: number
+  untilTurn?: boolean
+  /** it ends when your Concentration does */
+  concentration?: boolean
+  /** they can repeat the save at the start or end of each of their turns to end it */
+  repeat?: 'start' | 'end'
+}
+/** Who or what a spell can be cast on, as a player reads it */
+export interface SpellTarget { kind: 'self' | 'any' | 'creature' | 'object' | 'ally' | 'enemy' | 'point' | 'other'; /** and yourself too */ self?: boolean; text?: string }
+/** What a spell is from a spell slot level (`slot`) or a character level (`level`) on: each field here takes the place of its own */
+export interface SpellStep {
+  slot?: number
+  level?: number
+  damage?: string
+  types?: string[]
+  heal?: string
+  temp?: string
+  targets?: number
+  times?: number
+  rounds?: number
+  duration?: string
+  afflicts?: SpellAfflict[]
+  /** false: it no longer needs Concentration */
+  concentration?: boolean
+}
 /** Something a spell lets you do while it lasts: attack again, move it, roll the damage of whoever walks into it. */
 export interface SpellLater extends SpellPart {
   name: string
@@ -1012,6 +1048,14 @@ export interface SpellDef extends SpellPart {
   /** letters: "VSM" */
   components?: string
   material?: string
+  /** its Material components with a price or a particular item, for the sheet to look for; without it, they're read from `material` */
+  costs?: SpellCost[]
+  /** who or what it can be cast on */
+  target?: SpellTarget
+  /** conditions or an effect it gives those it's cast on */
+  afflicts?: SpellAfflict[]
+  /** how it's different at higher spell slot levels, or character levels */
+  at?: SpellStep[]
   duration?: string
   /** the duration in rounds, when it can be counted */
   rounds?: number
@@ -1050,7 +1094,7 @@ export interface SpellDef extends SpellPart {
   picks?: string[]
   pickNames?: string[]
   /** how the spell differs with each of its `picks` */
-  forms?: Record<string, Partial<Pick<SpellDef, 'effects' | 'save' | 'saved' | 'on'>> & { damage?: string | null }>
+  forms?: Record<string, Partial<Pick<SpellDef, 'effects' | 'save' | 'saved' | 'on'>> & { damage?: string | null; heal?: string | null; temp?: string | null }>
   /** a number that's fixed when it's cast, `amount` in its effects: the spellcasting ability modifier, or dice, which those who get it also regain as Hit Points */
   amount?: string
   /** what it does to its caster can end before the spell does (Mislead) */
