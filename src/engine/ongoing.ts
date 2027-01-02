@@ -16,10 +16,15 @@ import type { Character, Registry, SpellDef, SpellLater } from './types'
 export interface Casting { /** the spell, by MySpell.key */ key: string; level: number; type?: string; /** what was picked for it */ pick?: string; /** who it was cast on */ to?: string; /** what it put on others ends with it, by this (online/party.ts); Concentration sees to its own */ group?: string }
 
 const CASTER = 'caster:'
-/** The spell as it is at this level: some last longer, or no longer need Concentration. */
-export function atLevel(d: SpellDef, level: number): SpellDef {
+/** The spell as it is at this slot level, and for a caster of this character level: some last longer, or no longer need
+ *  Concentration, and its steps (`at`) change what they say, the last one reached winning. */
+export function atLevel(d: SpellDef, level: number, charLevel?: number): SpellDef {
   const longer = Object.entries(d.roundsAt ?? {}).filter(([l]) => +l <= level).sort((a, b) => +b[0] - +a[0])[0]?.[1], free = !!d.freeAt && level >= d.freeAt
-  return longer || free ? { ...d, rounds: longer ?? d.rounds, concentration: free ? false : d.concentration } : d
+  let out = longer || free ? { ...d, rounds: longer ?? d.rounds, concentration: free ? false : d.concentration } : d
+  const steps = (d.at ?? []).filter((s) => (s.slot !== undefined ? level >= s.slot : s.level !== undefined && charLevel !== undefined && charLevel >= s.level))
+    .sort((a, b) => (a.slot ?? a.level ?? 0) - (b.slot ?? b.level ?? 0))
+  for (const { slot: _s, level: _l, ...p } of steps) out = { ...out, ...Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined)) }
+  return out
 }
 /** What can be done with it on later turns. One the player made that rolls something rolls it again. */
 export const laterOf = (d: SpellDef): SpellLater[] => d.later ?? (!d.page && !d.onHit && (d.rounds ?? 0) > 1 && d.damage ? [{ name: 'Roll Again', rolls: true }] : [])

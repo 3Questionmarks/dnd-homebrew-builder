@@ -3700,3 +3700,16 @@ svg.icon.rune .rune-guides path { opacity: .08; }
 .brew-icon-pick > summary { cursor: pointer; display: flex; align-items: center; gap: .5rem; font-size: .85rem; color: var(--muted); margin: .3rem 0; }
 .brew-icon-pick > summary svg { width: 1.4rem; height: 1.4rem; }
 .brew-spell-head { display: flex; align-items: center; gap: .4rem; } .brew-spell-head svg { width: 1.3rem; height: 1.3rem; }
+/* the spell form's switches: tiles that light up, as the book's components look */
+.brew-tiles-row { gap: .45rem; align-items: center; }
+.brew-toggle { min-width: 2.6rem; min-height: 2.2rem; padding: .3rem .75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); color: var(--muted); font-weight: 600; letter-spacing: .02em; transition: background .12s, border-color .12s, color .12s; }
+.brew-toggle b { font-size: 1.05rem; }
+.brew-toggle:hover { border-color: var(--accent); color: var(--text); }
+.brew-toggle.on { background: color-mix(in srgb, var(--accent) 22%, var(--panel2)); border-color: var(--accent); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent); }
+.brew-grow { flex: 1; min-width: 12rem; }
+.brew-costs, .brew-afflicts, .brew-steps, .brew-choices { display: flex; flex-direction: column; gap: .5rem; align-items: stretch; }
+.brew-costs > button, .brew-afflicts > button, .brew-steps > button, .brew-choices > button { align-self: flex-start; }
+.brew-costs input[type=number], .brew-steps input[type=number] { width: 5rem; }
+.brew-choice-name { font-weight: 600; }
+.brew-classes { flex-wrap: wrap; gap: .35rem; }
+.brew-classes .chip button { margin-left: .3rem; color: inherit; }

@@ -1,3 +1,4 @@
+import { SpellGive } from './SpellGive'
 import { because } from '../../engine/why'
 import { useRef, useState } from 'react'
 import { slotLeft } from '../../engine/actions'
@@ -61,7 +62,7 @@ const castAs = (d: MySpell['def'], way: string | undefined): MySpell['def'] => (
 export function CastCard({ s, held, long, onDone, onCancel, ...props }: SpellDoing & { s: MySpell; held?: { pay: Pay; level: number; /** it's over with this */ over: (c: Character) => Character }; /** its time to cast has gone by: it's cast now (longCast.ts), as a Ritual if it was begun as one */ long?: { ritual?: boolean }; onDone: () => void; onCancel?: () => void }) {
   const { char, comp, reg, update, roller, say, campaign, onAct, onRoll } = props
   const ways = waysToPay(s, char, comp), [picked, setPicked] = useState<Pay | null>(() => (long?.ritual ? ways.find((w) => w.pay.by === 'ritual')?.pay ?? null : null)), way = ways.find((w) => picked && samePay(w.pay, picked) && !w.why) ?? bestPay(ways)
-  const [pick, setPick] = useState(s.def.picks?.[0]), level = held?.level ?? way?.level ?? s.def.level, castWays = s.def.ways, [castWay, setCastWay] = useState(castWays?.[0]), def = atLevel(formOf(castAs(s.def, castWay), pick), level), quiet = !!def.quiet, pay: Pay = held ? held.pay : way?.pay ?? { by: 'none' }
+  const [pick, setPick] = useState(s.def.picks?.[0]), level = held?.level ?? way?.level ?? s.def.level, castWays = s.def.ways, [castWay, setCastWay] = useState(castWays?.[0]), def = atLevel(formOf(castAs(s.def, castWay), pick), level, char.level), quiet = !!def.quiet, pay: Pay = held ? held.pay : way?.pay ?? { by: 'none' }
   const types = def.types?.length && !s.edit.type ? def.types : undefined, [type, setType] = useState(types?.[0])
   const rolls = rollsAt({ ...s, def }, level, comp, char.level, type), area = healsArea(def), heals = !area && rolls.parts.some((p) => p.heal), temps = rolls.parts.some((p) => p.temp), lasts = lasting(def)
   // what it does can go on this sheet, or someone else's
@@ -92,7 +93,7 @@ export function CastCard({ s, held, long, onDone, onCancel, ...props }: SpellDoi
   const missing: Record<string, number> = { me: Math.max(0, comp.stat('hp') - (char.hp.current ?? comp.stat('hp'))), ...Object.fromEntries(party.map((m) => [m.character, Math.max(0, (m.card?.max ?? 0) - (m.card?.hp ?? 0))])) }, share = { ...missing, ...amounts }
   const pool = def.split ? roll(untyped(rolls.parts.find((p) => p.heal)?.heal ?? '0'), '').total : 0, over = def.split && (to.me ? share.me : 0) + to.party.reduce((n, x) => n + share[x], 0) + (to.others ? share.others ?? 0 : 0) > pool
   // what it uses up
-  const [comps, setComps] = useState<Record<number, string>>({}), uses = held ? [] : componentsUsed(char, reg, s, comps), takes = held || s.item || settingsOf(char, reg).options.spellComponents === false ? [] : costlyOf(def.material).map((x, i) => ({ x, i, fits: x.used ? fitsFor(char, reg, x) : [] })).filter((x) => x.fits.length)
+  const [comps, setComps] = useState<Record<number, string>>({}), uses = held ? [] : componentsUsed(char, reg, s, comps), takes = held || s.item || settingsOf(char, reg).options.spellComponents === false ? [] : costlyOf(def.material, def.costs).map((x, i) => ({ x, i, fits: x.used ? fitsFor(char, reg, x) : [] })).filter((x) => x.fits.length)
   const once = useRef<Partial<Record<'heal' | 'temp', number>>>({}), sent = useRef<Set<string>>(new Set()), formIds = useRef<string[]>([])
   const [brings, setBrings] = useState<Summoned[] | null>(null), choice = def.summons && !s.item?.on ? summonOptions(char, reg, s, comp, level) : undefined, summon = choice && (brings && fitsChoice(brings, choice) ? brings : choice.start)
   // longer than an Action: begun now and cast once the time has gone by, or on your own the time goes by at once
@@ -190,7 +191,7 @@ export function CastCard({ s, held, long, onDone, onCancel, ...props }: SpellDoi
     const extra = <>{got.map(({ t, first }, i) => <TableResults key={i} spell={def.name} table={t} first={first} pick={pick} reg={reg} dc={s.dc.total} push={roller.push} />)}
       {!s.item?.on && def.aside?.map((p) => <div key={p.name} className="sp-odds-line"><div><strong>{p.name}</strong>{p.save && <small className="muted block">{saveText(reg, p, s.dc.total)}</small>}{p.check && (() => { const t = d20Test(comp, roller.mode, comp.stat(s.ability), K.check(s.ability)); return <span className="block"><RollOnce expr={t.expr} label={`${def.name}: ${p.name}${t.suffix}`} push={roller.push} /></span> })()}{p.damage && <span className="block"><RollOnce expr={p.damage} label={`${def.name}: ${p.name}`} push={roller.push} /></span>}</div></div>)}</>
     // what it rolled, under the menu, where it can still be changed
-    if (hits || list.some((h) => h.damage) || list.length > 1 || lights.length || got.length || (def.aside && !s.item?.on)) setRolled({ list, earlier: [], cast: true, extra, applied: adds, heals: lights.map(({ name, r }) => ({ name, roll: r, more: <HealArea amount={r.total} party={party} onHeal={(t) => healArea(r.total, name, t)} /> })) })
+    if (hits || !!def.afflicts?.length || list.some((h) => h.damage) || list.length > 1 || lights.length || got.length || (def.aside && !s.item?.on)) setRolled({ list, earlier: [], cast: true, extra, applied: adds, heals: lights.map(({ name, r }) => ({ name, roll: r, more: <HealArea amount={r.total} party={party} onHeal={(t) => healArea(r.total, name, t)} /> })) })
     else onDone()
   }
   // Dispel Magic: what's on them, and a check for each spell above the slot's level, made once
@@ -251,6 +252,7 @@ export function CastCard({ s, held, long, onDone, onCancel, ...props }: SpellDoi
       {!s.item?.on && !quiet && <RollTweaks part={first} rolls={rolls} {...{ tweaks, setTweaks }} />}
       {rolled && <SpellResult spell={def.name} rolled={rolled} set={setRolled} now={adds} again={() => rollAll(true)} damageAgain={damageAgain} attackAgain={attackAgain} rehit={rehit} damageMore={damageMore} push={roller.push} after={after}
         inspired={comp.activeEffects.includes('inspired') ? char.inspirationDie ?? 6 : undefined} spendInspiration={() => update((c) => ({ ...c, activeEffects: (c.activeEffects ?? []).filter((x) => x !== 'inspired') }))} />}
+      {rolled && !!def.afflicts?.length && <div className="cast-give"><SpellGive def={def} targets={rolls.targets} {...{ char, comp, reg, roller }} /></div>}
       {takes.map(({ i, fits }) => <label key={i} className="cast-line"><span>Uses up</span><select value={comps[i] ?? fits[0].e.uid} onChange={(e) => setComps({ ...comps, [i]: e.target.value })}>
         {fits.map((f) => <option key={f.e.uid} value={f.e.uid}>{f.n > 1 ? `${f.n} × ` : ''}{f.it.name} ({[f.it.cost, `${f.e.qty} left`].filter(Boolean).join(', ')})</option>)}<option value="">Nothing</option></select></label>)}
       {out && !rolled && <small className="hot-why">{out}</small>}

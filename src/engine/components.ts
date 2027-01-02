@@ -10,11 +10,12 @@ import type { Computed } from './compute'
 import type { Character, InventoryEntry, ItemDef, Registry, SpellDef } from './types'
 
 /** One component with a price: "a diamond worth 300+ GP, which the spell consumes". */
-export interface Costly { what: string; gp: number; used: boolean }
+export interface Costly { what: string; gp: number; used: boolean; /** the item it has to be, by id */ item?: string }
 export interface Fits { e: InventoryEntry; it: ItemDef; /** how many of them it takes */ n: number }
 
-/** What of a spell's components has a price. */
-export function costlyOf(material: string | undefined): Costly[] {
+/** What of a spell's components has a price: as `costs` says, or else read from its words. */
+export function costlyOf(material: string | undefined, costs?: SpellDef['costs']): Costly[] {
+  if (costs?.length) return costs.filter((x) => (x.gp ?? 0) > 0).map((x) => ({ what: x.what || (x.item ?? '').replace(/_/g, ' '), gp: x.gp!, used: !!x.used, ...(x.item ? { item: x.item } : {}) }))
   const text = (material ?? '').replace(/\u00a0/g, ' '), out: Costly[] = [], re = /worth ([\d,]+)\+? GP( each)?/g, found = [...text.matchAll(re)]
   let from = 0
   found.forEach((m, i) => {
@@ -28,6 +29,7 @@ export function costlyOf(material: string | undefined): Costly[] {
 
 const PLAIN = new Set(['with', 'worth', 'dust', 'powder', 'powdered', 'pinch', 'rare', 'such', 'from', 'made', 'pair', 'image', 'object', 'four', 'least', 'pieces', 'yourself', 'specially', 'marked', 'other', 'materials', 'feet', 'constructed', 'tiny', 'miniature', 'black', 'metal', 'silver', 'encrusted', 'focus', 'large', 'enough', 'hold', 'creature', 'being', 'target', 'engraved', 'that', 'each', 'spell', 'targets', 'crushed', 'burning', 'tools'])
 const wordsOf = (s: string) => (s.toLowerCase().match(/[a-z]{3,}/g) ?? []).map((w) => w.replace(/s$/, '')).filter((w) => !PLAIN.has(w) && !PLAIN.has(`${w}s`))
+const isItem = (id: string, it: ItemDef) => it.id === id || it.base === id || it.variantId === id
 const isThing = (what: string, it: ItemDef) => { const want = wordsOf(what), has = wordsOf(it.name); return has.some((w) => want.includes(w)) || (want.some((w) => w === 'gem' || w === 'jewel') && !!it.tags?.includes('gem')) }
 /** Sold by amount, so several cheaper ones make up its price. */
 const loose = (what: string) => /dust|powder|incense|ink|oil|salt|diamonds\b/.test(what)
@@ -37,7 +39,7 @@ const near = (c: Character, reg: Registry) => c.inventory.flatMap((e) => { const
 export function fitsFor(c: Character, reg: Registry, x: Costly): Fits[] {
   return near(c, reg).flatMap(({ e, it }) => {
     const each = (costCp(it.cost) ?? (it.value ?? 0) * 100) / (it.bundle || 1), n = loose(x.what) && each > 0 ? Math.max(1, Math.ceil((x.gp * 100) / each)) : 1
-    return isThing(x.what, it) && each * n >= x.gp * 100 && n <= e.qty ? [{ e, it, n, all: each * n }] : []
+    return (x.item ? isItem(x.item, it) : isThing(x.what, it)) && each * n >= x.gp * 100 && n <= e.qty ? [{ e, it, n, all: each * n }] : []
   }).sort((a, b) => a.all - b.all).map(({ e, it, n }) => ({ e, it, n }))
 }
 /** Take what a spell uses up out of the inventory. */
@@ -69,11 +71,11 @@ export const focusNames = (it: ItemDef, reg: Registry): string[] => ((is) => is 
 export const focusClasses = (reg: Registry): string[] => [...new Set([...reg.rules.abilities.flatMap((a) => a.casters ?? []), ...(reg.rules.focuses ?? []).flatMap((f) => f.classes ?? []), ...Object.values(reg.classes).filter((c) => c.spellcasting).map((c) => c.id)])].sort()
 
 /** Whether there's anything for its ordinary Material components: `focus` is one that's worn, `held` one in hand. */
-export function materialsFor(c: Character, comp: Computed, reg: Registry, def: Pick<SpellDef, 'material'>, cls: string | undefined): { ok: boolean; worn: boolean } {
+export function materialsFor(c: Character, comp: Computed, reg: Registry, def: Pick<SpellDef, 'material' | 'costs'>, cls: string | undefined): { ok: boolean; worn: boolean } {
   const gear = comp.gear, kinds = focusKinds(c, reg, cls), on = c.inventory.flatMap((e) => { const it = e.equipped && !e.in ? itemOf(reg, e) : undefined; return it && focusFor(it, cls, kinds, reg) && (!comp.attunement || !requiresAttunement(it) || e.attuned) ? [{ e, it }] : [] })
   const inHand = (uid: string) => !gear || gear.hands.includes(uid), shield = !!gear?.hands.some((u) => { const e = c.inventory.find((x) => x.uid === u), it = e && itemOf(reg, e); return !!it && isShield(it) })
   const worn = !!gear && on.some(({ e, it }) => !inHand(e.uid) && !gear.side.includes(e.uid) && !gear.sheathed.includes(e.uid) && (it.variantId !== 'holy_symbol_emblem' || shield || !gear.hands.length))
   const held = on.some(({ e }) => inHand(e.uid))
-  const has = near(c, reg).some(({ e, it }) => e.itemId === 'component_pouch' || it.base === 'component_pouch' || (!!def.material && !costlyOf(def.material).length && isThing(def.material, it)))
+  const has = near(c, reg).some(({ e, it }) => e.itemId === 'component_pouch' || it.base === 'component_pouch' || (!!def.material && !costlyOf(def.material, def.costs).length && (def.costs?.some((x) => x.item) ? def.costs.some((x) => !!x.item && isItem(x.item, it)) : isThing(def.material, it))))
   return { ok: held || worn || has, worn }
 }
