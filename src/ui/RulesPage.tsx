@@ -190,16 +190,19 @@ function Facts({ list }: { list: [string, ReactNode][] }) {
 }
 const feet = (o?: Record<string, unknown>) => Object.entries(o ?? {}).map(([k, v]) => `${k} ${v}${typeof v === 'number' ? ' ft' : ''}`).join(', ')
 
+/** A spell's facts and text, as the Rules page has them. */
+export function SpellInfo({ s, reg }: { s: SpellDef; reg: Registry }) {
+  const about = <div className="entry-desc"><RichDoc text={s.description} /></div>
+  return <><Facts list={[['', kindText(s)], ['Casting time', s.time && timeOf(s) + (s.ritual ? ' or Ritual' : '')], ['Range', s.range], ['Area', s.area], ['Components', s.components?.split('').join(', ')], ['Material', s.material], ['Duration', s.duration && `${s.concentration ? 'Concentration, ' : ''}${s.duration}`], ['Classes', s.classes?.map((c) => className(reg, c)).join(', ')]]} />{about}</>
+}
+
 function Detail({ e, reg }: { e: Entry; reg: Registry }) {
   if (e.kind === 'item') return <ItemDetails item={e.def as ItemDef} />
   const about = <div className="entry-desc"><RichDoc text={e.def.description} /></div>
   const ability = (id: string) => reg.rules.abilities.find((a) => a.id === id)?.name ?? id
   if (e.kind === 'glossary') return about
   if (e.kind === 'creature') { const d = e.def as CreatureDef; return <>{about}{d.forms ? d.forms.map((f) => <div key={f.name}><h4>{f.name}</h4><StatBlock b={resolveBlock(d, f.name)} reg={reg} /></div>) : <StatBlock b={resolveBlock(d)} reg={reg} />}</> }
-  if (e.kind === 'spell') {
-    const s = e.def as SpellDef
-    return <><Facts list={[['', kindText(s)], ['Casting time', s.time && timeOf(s) + (s.ritual ? ' or Ritual' : '')], ['Range', s.range], ['Area', s.area], ['Components', s.components?.split('').join(', ')], ['Material', s.material], ['Duration', s.duration && `${s.concentration ? 'Concentration, ' : ''}${s.duration}`], ['Classes', s.classes?.map((c) => className(reg, c)).join(', ')]]} />{about}</>
-  }
+  if (e.kind === 'spell') return <SpellInfo s={e.def as SpellDef} reg={reg} />
   if (e.kind === 'class') {
     const c = e.def as ClassDef, subs = Object.values(reg.subclasses).filter((s) => s.class === c.id)
     return <>{about}<Facts list={[['Hit die', `d${c.hitDie}`], ['Primary ability', c.multiclass?.abilities?.map((any) => any.map(ability).join(' or ')).join(' and ')], ['Saving throws', c.savingThrows?.map(ability).join(', ')], [c.subclassLabel ?? 'Subclass', `Level ${c.subclassLevel ?? 3}${subs.length ? `: ${subs.map((s) => s.name).join(', ')}` : ''}`]]} /><Features list={c.features} reg={reg} levels /></>
