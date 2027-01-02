@@ -1,3 +1,5 @@
+import { SpellEditor } from './brew/SpellEditor'
+import { emptySpell, spellOf } from '../engine/brew/spell'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { parseAllDocuments, parseDocument, stringify } from 'yaml'
 import { homebrewEntries, withBook, withBookRenamed, type HomebrewEntry } from '../engine/homebrew'
@@ -39,16 +41,16 @@ export const TEMPLATES: Record<string, string> = {
 }
 const TILES: [string, IconName, boolean][] = [
   ['book', 'roleBook', true], ['feat', 'roleQuill', true], ['option', 'cardShield', true], ['class', 'roleFlag', false], ['subclass', 'roleHood', false], ['species', 'roleLeaves', true], ['background', 'roleCompass', true],
-  ['item', 'bag', false], ['spell', 'spellBook', false], ['creature', 'rolePaw', false], ['glossary', 'roleLantern', true], ['effect', 'effect', true], ['rules', 'roleScales', false],
+  ['item', 'bag', false], ['spell', 'spellBook', true], ['creature', 'rolePaw', false], ['glossary', 'roleLantern', true], ['effect', 'effect', true], ['rules', 'roleScales', false],
 ]
 /** the kinds with a form of their own, and what it's called */
-const FORMS = { feat: 'feat', option: 'option', glossary: 'tooltip', effect: 'effect', background: 'background', species: 'species', book: 'book' } as const
+const FORMS = { feat: 'feat', option: 'option', glossary: 'tooltip', effect: 'effect', background: 'background', species: 'species', book: 'book', spell: 'spell' } as const
 /** an entry's kind as the page shows it: an effect of your own is a rules file underneath */
 const kindOf = (e: { kind: string; key: string }) => (e.key.startsWith('rules:effect-') ? 'effect' : e.key.startsWith('rules:book-') ? 'book' : e.kind)
 const tileName = (kind: string) => (kind === 'effect' ? 'Effect' : kind === 'book' ? 'Book' : KIND[kind])
 const iconOf = (kind: string): IconName => TILES.find((t) => t[0] === kind)?.[1] ?? 'roleBook'
 
-type Form = 'feat' | 'option' | 'tooltip' | 'effect' | 'background' | 'species' | 'book'
+type Form = 'feat' | 'option' | 'tooltip' | 'effect' | 'background' | 'species' | 'book' | 'spell'
 type Open = { as: 'yaml'; file: number } | { as: Form; file: number; doc: number; start?: Record<string, unknown> }
 /** What's open, kept while another page is open; and the kind of thing being started */
 let kept: { open: Open | null; name: string; text: string; starting: string | null } = { open: null, name: '', text: '', starting: null }
@@ -112,7 +114,7 @@ export function HomebrewTab({ reg, files, setFiles, part }: {
     if (kind === 'effect') return setOpen({ as: 'effect', file: -1, doc: -1, start: { kind: 'rules', ...inBook, effects: [{ ...copy, ...own, name: name || 'New Effect' }] } })
     const form = FORMS[kind as keyof typeof FORMS]
     // from scratch: what the blank form has (a species' size and speed, a background's equipment options)
-    const blank = b.copy ? {} : kind === 'species' ? speciesOf(emptySpecies(), reg) : kind === 'background' ? bgOf(emptyBackground(), reg) : {}
+    const blank = b.copy ? {} : kind === 'species' ? speciesOf(emptySpecies(), reg) : kind === 'background' ? bgOf(emptyBackground(), reg) : kind === 'spell' ? spellOf(emptySpell()) : {}
     if (form) return setOpen({ as: form, file: -1, doc: -1, start: { ...blank, ...copy, kind, ...own, ...inBook } })
     const text = b.copy ? stringify({ kind, ...copy, ...own, ...inBook }, { lineWidth: 0 })
       : (TEMPLATES[kind] ?? `kind: ${kind}\n`).replace(/^name: .*$/m, (l) => `${name ? `name: ${JSON.stringify(name)}` : l}${version ? `\nversion: ${JSON.stringify(version)}` : ''}${book ? `\nbook: ${JSON.stringify(book)}` : ''}`)
@@ -156,6 +158,10 @@ export function HomebrewTab({ reg, files, setFiles, part }: {
   if (open?.as === 'background') return <div className="homebrew">
     <div className="page-head"><h1>{open.file >= 0 && open.start ? `Edit ${String(open.start.name)}` : 'New background'}</h1></div>
     <BackgroundEditor reg={reg} start={open.start} others={files} fileName={open.file >= 0 ? files[open.file]?.name : undefined} onSave={saveFeat(open)} onCancel={() => setOpen(null)} />
+  </div>
+  if (open?.as === 'spell') return <div className="homebrew">
+    <div className="page-head"><h1>{open.file >= 0 && open.start ? `Edit ${String(open.start.name)}` : 'New spell'}</h1></div>
+    <SpellEditor reg={reg} start={open.start} others={files} fileName={open.file >= 0 ? files[open.file]?.name : undefined} onSave={saveFeat(open)} onCancel={() => setOpen(null)} />
   </div>
   if (open?.as === 'book') return <div className="homebrew">
     <div className="page-head"><h1>{open.file >= 0 && open.start ? `Edit ${String(bookIn(open.start)?.name ?? '')}` : 'New book'}</h1></div>
